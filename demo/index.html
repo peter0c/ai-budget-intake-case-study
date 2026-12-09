@@ -1,0 +1,1594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Budget Intake: Interactive Demo (sanitized case study)</title>
+<!--
+  ============================================================================
+  AI-ASSISTED BUDGET INTAKE: PRESENTER-DRIVEN CLICKABLE DEMO (case-study edition)
+  Single self-contained file. No external assets. Works offline.
+  All data shown is fictional sample data; the organization is anonymized.
+
+  CONTROLS
+    Right arrow / Space / PageDown / Enter : next (also advances in-screen steps)
+    Left arrow / PageUp                    : back
+    Home / End                             : first / last screen
+    N                                      : toggle speaker notes
+    F                                      : toggle full screen
+    Click the pulsing highlight            : advance (on walkthrough screens)
+    URL hash  #7  or  #7.2                 : jump to screen 7 (step 2)
+
+  HOW SCREENS WORK
+    Each <section class="screen"> is one screen. Attributes:
+      data-steps="N"   number of in-screen steps (default 1)
+      data-section     progress-bar section name
+      data-notes       one-line speaker narration (N key)
+    Inside a screen:
+      data-s="k"       element appears when step >= k (animates in)
+      data-until="k"   element hidden when step >= k
+      data-hot="k"     element pulses (click target) when step == k; click = next
+  ============================================================================
+-->
+<style>
+:root{
+  --v:#0F766E; --v2:#14968B; --vd:#134E4A; --vx:#0B2E2C;
+  --lav:#EFF8F7; --lav2:#D5EEEB; --lav3:#B4DEDA;
+  --ink:#16211F; --mut:#55625F; --line:#DCE6E5;
+  --ok:#107C10; --warn:#C25E00; --bad:#C4314B;
+  --c-st:#0F766E; --c-fa:#8A5A2B; --c-au:#2563A8; --c-ag:#0F766E; --c-bi:#C9A227; --c-rv:#1B5E3B; --c-tm:#5B6BA8; --c-ml:#3B6EA8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1f1e;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Helvetica Neue",Roboto,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;width:1920px;height:1080px;left:50%;top:50%;transform-origin:center center;background:#fff;overflow:hidden}
+
+
+.screen{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateX(50px);transition:opacity .55s ease,transform .55s ease,visibility 0s .55s}
+.screen.active{opacity:1;visibility:visible;transform:none;transition:opacity .55s ease,transform .55s ease,visibility 0s}
+.screen.past{transform:translateX(-50px)}
+[data-s]{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+[data-s].on{opacity:1;transform:none}
+[data-s]:not(.on){pointer-events:none}
+[data-s].pop{transform:scale(.92)}
+[data-s].pop.on{transform:none}
+svg [data-s]{transform:none}
+.gone{display:none!important}
+.hot{position:relative;cursor:pointer;z-index:5}
+.hot::after{content:"";position:absolute;inset:-8px;border-radius:inherit;border:3px solid #2DB5A8;box-shadow:0 0 0 0 rgba(45,181,168,.55);animation:pulse 1.6s ease-out infinite;pointer-events:none}
+.hot.round::after{border-radius:999px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(45,181,168,.6);opacity:1}70%{box-shadow:0 0 0 18px rgba(45,181,168,0);opacity:.9}100%{box-shadow:0 0 0 0 rgba(45,181,168,0);opacity:1}}
+.hotspot,.hotspot.hot{position:absolute;border-radius:8px}
+.real-shot{width:100%;height:100%;object-fit:contain;display:block}
+
+
+#chrome{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;align-items:center;padding:0 28px 0 40px;gap:24px;z-index:50;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.92) 40%);}
+#chrome.dark{background:linear-gradient(180deg,rgba(11,31,30,0),rgba(11,31,30,.55) 40%)}
+#prog{flex:1;display:flex;gap:16px;align-items:flex-end;height:40px}
+.psec{display:flex;flex-direction:column;gap:6px;cursor:pointer;min-width:132px;flex-basis:0}
+.psec .lbl{font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8A9A98;white-space:nowrap;transition:color .3s}
+.psec.cur .lbl{color:var(--v)}
+#chrome.dark .psec .lbl{color:rgba(255,255,255,.5)}#chrome.dark .psec.cur .lbl{color:#fff}
+.psec .bars{display:flex;gap:3px}
+.pb{height:5px;flex:1;border-radius:3px;background:#D9E4E3;transition:background .3s}
+.pb.done{background:var(--v2)}.pb.now{background:var(--v)}
+#chrome.dark .pb{background:rgba(255,255,255,.2)}#chrome.dark .pb.done{background:rgba(255,255,255,.6)}#chrome.dark .pb.now{background:#fff}
+.nbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--lav3);background:#fff;color:var(--v);font-size:20px;display:grid;place-items:center;cursor:pointer;transition:.2s;font-family:inherit}
+.nbtn:hover{background:var(--v);color:#fff}
+#count{font-size:14px;color:var(--mut);min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+#chrome.dark #count{color:rgba(255,255,255,.7)}
+#notes{position:absolute;left:50%;bottom:78px;transform:translateX(-50%) translateY(20px);width:1400px;background:rgba(11,31,30,.94);color:#fff;border-radius:14px;padding:18px 26px 18px 70px;font-size:22px;line-height:1.45;opacity:0;pointer-events:none;transition:.3s;z-index:60;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+#notes.show{opacity:1;transform:translateX(-50%)}
+#notes::before{content:"🎙";position:absolute;left:24px;top:16px;font-size:26px}
+#notes small{display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:4px}
+#hint{position:absolute;left:50%;transform:translateX(-50%);top:976px;font-size:15px;color:var(--mut);background:rgba(255,255,255,.85);border:1px solid var(--line);padding:6px 14px;border-radius:999px;z-index:40;opacity:0;transition:.4s}
+#hint.show{opacity:1}
+
+
+.pad{position:absolute;inset:0;padding:84px 120px 110px}
+.eyebrow{font-size:20px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--v2);display:flex;align-items:center;gap:14px}
+.eyebrow::after{content:"";height:2px;width:120px;background:linear-gradient(90deg,var(--v2),transparent)}
+h1,h2,h3{margin:0}
+.h2{font-size:64px;font-weight:700;color:var(--vd);letter-spacing:-.02em;line-height:1.08;margin-top:16px}
+.lead{font-size:28px;color:var(--mut);line-height:1.45;margin-top:18px;max-width:1300px}
+.soft{background:radial-gradient(1200px 700px at 85% 10%,#E3F3F0 0%,rgba(239,231,255,0) 60%),radial-gradient(900px 600px at 0% 100%,#EAF5F3 0%,rgba(244,238,255,0) 60%),#fff}
+.chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-size:16px;font-weight:600;background:var(--lav);color:var(--vd);border:1px solid var(--lav3)}
+.tile{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font-weight:700;font-size:15px;flex:none}
+.adv{display:inline-flex;align-items:center;gap:6px;background:#FFF4E5;color:#8A4B00;border:1px solid #F6C77F;border-radius:6px;padding:4px 10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.sample{display:inline-flex;align-items:center;gap:6px;background:#FDECEF;color:#9E1C36;border:1px dashed #E8A3B1;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+
+
+.ux{background:linear-gradient(160deg,#F2F8F7 0%,#E6F2F0 55%,#D6EBE8 100%)}
+.cap{position:absolute;left:110px;right:110px;top:26px;height:50px;display:flex;align-items:center;gap:14px}
+.cap .num{font-size:15px;font-weight:700;color:#fff;background:var(--v);border-radius:999px;padding:5px 14px;letter-spacing:.06em}
+.cap .ttl{font-size:26px;font-weight:600;color:var(--vd)}
+.cap .who{font-size:16px;color:var(--mut);display:flex;align-items:center;gap:8px}
+.cap .sp{flex:1}
+.win{position:absolute;left:110px;top:90px;width:1700px;height:878px;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 34px 90px rgba(19,78,74,.22),0 0 0 1px rgba(15,118,110,.14)}
+.win>.bar{height:44px;background:#EEF2F1;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #DAE3E2}
+.win>.bar i{width:12px;height:12px;border-radius:50%;background:#C8D3D1;display:block}
+.win>.bar .url{margin-left:18px;flex:0 0 760px;height:28px;border-radius:14px;background:#fff;border:1px solid #DAE3E2;font-size:14px;color:#5f6b69;display:flex;align-items:center;padding:0 14px;gap:8px}
+.win>.body{position:absolute;top:44px;left:0;right:0;bottom:0;overflow:hidden}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:6px;font-size:17px;font-weight:600;border:1px solid transparent;font-family:inherit;cursor:default;white-space:nowrap}
+.btn.pri{background:var(--v);color:#fff}
+.btn.sec{background:#fff;color:var(--ink);border-color:#C3CDCB}
+.btn.ok{background:var(--ok);color:#fff}
+.ic{width:20px;height:20px;flex:none}
+
+.title-bg{background:radial-gradient(1000px 800px at 80% 20%,#14968B 0%,rgba(20,150,139,0) 60%),radial-gradient(900px 700px at 10% 110%,#134E4A 0%,rgba(19,78,74,0) 60%),linear-gradient(135deg,#0C3B37 0%,#115E57 55%,#0F766E 100%);color:#fff}
+.orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.35;animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(40px,-30px) scale(1.08)}}
+.grid-lines{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(900px 600px at 70% 40%,#000,transparent)}
+.t-kicker{font-size:22px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;opacity:.85}
+.t-title{font-size:112px;font-weight:700;letter-spacing:-.035em;line-height:1;margin-top:26px}
+.t-sub{font-size:32px;line-height:1.4;opacity:.9;max-width:1150px;margin-top:30px;font-weight:400}
+.t-tag{display:inline-flex;gap:14px;margin-top:46px;padding:14px 26px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);font-size:24px;font-weight:600;backdrop-filter:blur(4px)}
+.t-who{position:absolute;left:120px;bottom:110px;font-size:22px;opacity:.85;line-height:1.5}
+.t-who b{font-size:26px;opacity:1}
+
+
+.float{position:absolute;background:#fff;border-radius:12px;box-shadow:0 14px 34px rgba(40,20,90,.16);border:1px solid #E4EFED;padding:18px 24px;display:flex;align-items:center;gap:16px;font-size:25px;font-weight:500;color:#3d3752;white-space:nowrap;animation:bob 6s ease-in-out infinite alternate}
+.float .tile{width:50px;height:50px;font-size:22px}
+.float small{display:block;color:#8A9A98;font-size:18px;font-weight:400}
+@keyframes bob{0%{transform:translate(0,0) rotate(var(--r,0deg))}100%{transform:translate(var(--dx,14px),var(--dy,-18px)) rotate(calc(var(--r,0deg) * -1))}}
+.chaos-center{position:absolute;left:460px;top:345px;width:1000px;text-align:center;background:rgba(255,255,255,.88);backdrop-filter:blur(6px);border-radius:28px;padding:50px 60px;box-shadow:0 30px 80px rgba(19,78,74,.18);border:1px solid var(--line)}
+.chaos-center .h2{margin-top:10px;font-size:62px}
+.redq{position:absolute;font-size:22px;font-weight:700;color:var(--bad);background:#FDECEF;border:1px solid #F3C1CB;border-radius:999px;padding:8px 18px;animation:bob 4s ease-in-out infinite alternate}
+
+
+.pain-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:64px}
+.pain{background:#fff;border:1px solid var(--line);border-radius:20px;padding:40px 34px 40px;box-shadow:0 18px 40px rgba(19,78,74,.08);position:relative;overflow:hidden;min-height:400px}
+.pain::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,var(--v),var(--v2))}
+.pain .ico{width:72px;height:72px;border-radius:18px;background:var(--lav);display:grid;place-items:center;margin-bottom:26px}
+.pain .ico svg{width:38px;height:38px;stroke:var(--v);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pain h3{font-size:34px;color:var(--vd);line-height:1.2;margin-bottom:14px}
+.pain p{font-size:23px;line-height:1.5;color:var(--mut);margin:0}
+.quote-bar{margin-top:56px;font-size:30px;color:var(--vd);border-left:5px solid var(--v);padding:8px 0 8px 24px;font-style:italic;max-width:1400px}
+
+
+.mess{position:absolute;inset:0}
+.note{position:absolute;width:350px;background:#FFFDF6;border:1px solid #EFE4C8;border-radius:14px;padding:24px 26px;box-shadow:0 18px 36px rgba(80,60,20,.12)}
+.note .n{font-size:15px;font-weight:700;color:#B9871A;letter-spacing:.1em;text-transform:uppercase}
+.note h3{font-size:29px;line-height:1.2;margin:8px 0 10px;color:#3a2f12}
+.note p{font-size:19px;color:#6d6248;line-height:1.45;margin:0}
+.note .mini{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.note .mini span{font-size:14px;background:#fff;border:1px solid #eadfc4;border-radius:6px;padding:3px 8px;color:#7a6c48}
+.outcome{position:absolute;left:1340px;top:735px;width:460px;background:linear-gradient(135deg,#C4314B,#E0546B);color:#fff;border-radius:20px;padding:26px 32px;box-shadow:0 24px 50px rgba(196,49,75,.3)}
+.outcome .big{font-size:84px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.outcome p{margin:6px 0 0;font-size:22px;opacity:.95}
+.mess svg path{fill:none;stroke:#D7A93A;stroke-width:3;stroke-dasharray:10 9}
+.loop-lbl{position:absolute;font-size:17px;font-weight:600;color:#B9871A;background:#FFF6E0;border-radius:999px;padding:4px 12px;border:1px solid #F0DCA8}
+
+
+.pipe{display:flex;align-items:stretch;gap:0;margin-top:70px}
+.stage{flex:1;min-height:330px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:36px 30px;position:relative;box-shadow:0 16px 36px rgba(19,78,74,.08)}
+.stage .k{font-size:15px;font-weight:700;letter-spacing:.12em;color:var(--v2);text-transform:uppercase}
+.stage h3{font-size:36px;color:var(--vd);margin:8px 0 10px}
+.stage p{font-size:22px;color:var(--mut);line-height:1.45;margin:0}
+.stage .who{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+.arrow-gap{width:56px;display:grid;place-items:center;color:var(--v2);font-size:34px}
+.stage.agent{background:linear-gradient(160deg,#EFF8F7,#E3F3F0);border-color:var(--lav3)}
+.stage.human{background:linear-gradient(160deg,#0F766E,#134E4A);color:#fff;border:none}
+.stage.human h3,.stage.human p,.stage.human .k{color:#fff}
+.princ{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:56px}
+.pr{display:flex;gap:18px;align-items:flex-start;padding:30px 30px;border-radius:16px;background:var(--lav)}
+.pr b{display:block;font-size:26px;color:var(--vd);margin-bottom:4px}
+.pr span{font-size:19px;color:var(--mut);line-height:1.4}
+.pr .dot{width:46px;height:46px;border-radius:12px;background:var(--v);color:#fff;display:grid;place-items:center;font-size:22px;flex:none}
+
+
+.node{position:absolute;background:#fff;border:1.5px solid var(--lav3);border-radius:16px;padding:18px 18px 16px;box-shadow:0 14px 32px rgba(19,78,74,.10)}
+.node .nn{position:absolute;top:-14px;left:16px;width:28px;height:28px;border-radius:50%;background:var(--v);color:#fff;font-size:15px;font-weight:700;display:grid;place-items:center}
+.node h4{margin:6px 0 6px;font-size:22px;color:var(--vd);line-height:1.2;display:flex;align-items:center;gap:10px}
+.node p{margin:0;font-size:16px;color:var(--mut);line-height:1.4}
+.node .tile{width:30px;height:30px;font-size:13px}
+.cstudio{position:absolute;left:990px;top:205px;width:520px;height:275px;border-radius:20px;border:2px dashed var(--v2);background:rgba(245,241,255,.85)}
+.cstudio .lab{position:absolute;top:-15px;left:20px;background:#fff;padding:2px 12px;font-size:17px;font-weight:700;color:var(--v);border-radius:6px;display:flex;gap:8px;align-items:center}
+.agentbox{position:absolute;top:40px;width:212px;height:170px;background:#fff;border-radius:14px;border:1.5px solid var(--lav3);padding:16px;box-shadow:0 10px 24px rgba(19,78,74,.10)}
+.agentbox h5{margin:0 0 6px;font-size:19px;color:var(--vd)}
+.agentbox p{margin:0;font-size:15px;color:var(--mut);line-height:1.4}
+.agentbox .ab{font-size:13px;font-weight:700;color:#fff;background:var(--v2);border-radius:6px;padding:2px 8px;display:inline-block;margin-bottom:8px}
+.cyc{position:absolute;left:236px;top:92px;width:48px;height:60px;display:grid;place-items:center}
+.cyc svg{animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cstudio .adv{position:absolute;bottom:16px;left:50%;transform:translateX(-50%)}
+.pa-band{position:absolute;left:990px;top:520px;width:840px;height:96px;border-radius:16px;background:linear-gradient(90deg,#EAF1FD,#F3F7FE);border:1.5px solid #BFD4F6;padding:14px 20px;display:flex;align-items:center;gap:16px}
+.pa-band h4{margin:0;font-size:20px;color:#0B4AA8;white-space:nowrap;display:flex;gap:10px;align-items:center}
+.pa-band ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;font-size:15px;color:#2f4466}
+.pa-band li::before{content:"› ";color:#2563A8;font-weight:700}
+.cons{position:absolute;top:672px;width:200px;height:150px;background:#fff;border:1.5px solid var(--lav3);border-radius:14px;padding:14px;box-shadow:0 10px 24px rgba(19,78,74,.08)}
+.cons h5{margin:8px 0 4px;font-size:17px;color:var(--vd);line-height:1.2}
+.cons p{margin:0;font-size:14px;color:var(--mut);line-height:1.35}
+.cons .tile{width:28px;height:28px;font-size:12px}
+.wire{fill:none;stroke:var(--v2);stroke-width:3}
+.wire.dash{stroke-dasharray:7 7}
+.wire.blue{stroke:#3B7BE0}
+.wlbl{position:absolute;font-size:14px;font-weight:600;color:var(--v);background:#fff;padding:1px 8px;border-radius:6px;border:1px solid var(--lav3)}
+.tagban{position:absolute;left:120px;right:120px;top:858px;height:110px;border-radius:22px;background:linear-gradient(90deg,#134E4A,#0F766E 50%,#14968B);color:#fff;display:flex;align-items:center;justify-content:center;gap:36px;font-size:40px;font-weight:700;letter-spacing:-.01em;box-shadow:0 20px 50px rgba(19,78,74,.35)}
+.tagban span{font-size:22px;font-weight:500;opacity:.9}
+.legend{position:absolute;left:120px;top:540px;width:500px}
+.legend h5{font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--v2);margin:0 0 12px}
+.legend div{font-size:19px;color:var(--mut);padding:9px 0;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
+.legend div b{color:var(--vd);font-weight:600}
+
+.sp-suite{height:48px;background:#0F766E;color:#fff;display:flex;align-items:center;padding:0 18px;gap:16px;font-size:17px;font-weight:600}
+.sp-suite .waffle{display:grid;grid-template-columns:repeat(3,4px);gap:3px}.sp-suite .waffle i{width:4px;height:4px;background:#fff;display:block}
+.sp-suite .search{margin-left:auto;margin-right:auto;width:520px;height:32px;border-radius:6px;background:rgba(255,255,255,.92);color:#605e5c;font-size:14px;font-weight:400;display:flex;align-items:center;padding:0 12px;gap:8px}
+.sp-suite .av{width:32px;height:32px;border-radius:50%;background:#C9F0F0;color:#03565A;display:grid;place-items:center;font-size:13px}
+.sp-head{height:96px;display:flex;align-items:center;padding:0 40px;gap:18px;border-bottom:1px solid #EDEBE9}
+.sp-head .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#0F766E,#14968B);color:#fff;font-weight:700;display:grid;place-items:center;font-size:20px}
+.sp-head h3{font-size:26px;font-weight:600;color:#201f1e}
+.sp-head nav{display:flex;gap:28px;margin-left:44px;font-size:17px;color:#323130}
+.sp-head nav span.a{border-bottom:3px solid var(--v);padding-bottom:6px;font-weight:600}
+.sp-head .fol{margin-left:auto;font-size:15px;color:#605e5c}
+.sp-hero{margin:28px 40px 0;height:300px;border-radius:12px;background:linear-gradient(120deg,#134E4A 0%,#0F766E 55%,#2DB5A8 100%);position:relative;overflow:hidden;color:#fff;padding:46px 54px}
+.sp-hero::after{content:"";position:absolute;right:-80px;top:-120px;width:520px;height:520px;border-radius:50%;background:rgba(255,255,255,.08)}
+.sp-hero::before{content:"";position:absolute;right:180px;bottom:-180px;width:380px;height:380px;border-radius:50%;background:rgba(255,255,255,.07)}
+.sp-hero h2{font-size:44px;font-weight:700;letter-spacing:-.01em}
+.sp-hero p{font-size:21px;opacity:.92;max-width:820px;line-height:1.45;margin:12px 0 26px}
+.sp-hero .btn{height:58px;font-size:21px;padding:0 30px;border-radius:8px;background:#fff;color:var(--vd)}
+.sp-hero .btn.alt{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);margin-left:12px}
+.sp-cols{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:26px;margin:26px 40px 0}
+.wp{border:1px solid #EDEBE9;border-radius:10px;padding:20px 22px}
+.wp h4{margin:0 0 14px;font-size:19px;color:#201f1e}
+.wp .row{display:flex;justify-content:space-between;align-items:center;font-size:16px;padding:9px 0;border-bottom:1px solid #F3F2F1;color:#323130}
+.st{font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px}
+.st.rev{background:#E3F3F0;color:var(--v)}.st.ok{background:#DFF6DD;color:#0B6A0B}.st.pend{background:#FFF4CE;color:#7A5A00}.st.info{background:#E5F1FB;color:#3B6EA8}
+.flow4{display:flex;flex-direction:column;gap:12px}
+.flow4 div{display:flex;gap:12px;align-items:center;font-size:16px;color:#323130}
+.flow4 b{width:30px;height:30px;border-radius:50%;background:var(--lav2);color:var(--v);display:grid;place-items:center;font-size:14px;flex:none}
+
+
+.pa-top{height:62px;background:#8A5A2B;color:#fff;display:flex;align-items:center;padding:0 26px;gap:14px;font-size:20px;font-weight:600}
+.pa-top .r{margin-left:auto;font-size:15px;font-weight:400;opacity:.9}
+.pa-wrap{display:flex;height:calc(100% - 62px)}
+.pa-main{flex:1;padding:30px 46px;background:#F8FBFA}
+.stepper{display:flex;gap:0;margin-bottom:26px}
+.stepper div{flex:1;display:flex;align-items:center;gap:12px;font-size:18px;color:#8a8597;font-weight:600}
+.stepper div b{width:34px;height:34px;border-radius:50%;border:2px solid #C8D6D4;display:grid;place-items:center;font-size:15px;background:#fff}
+.stepper div.a{color:var(--vd)}.stepper div.a b{background:#8A5A2B;border-color:#8A5A2B;color:#fff}
+.stepper div.d b{background:#E3ECEA;border-color:#8A5A2B;color:#8A5A2B}
+.stepper div::after{content:"";flex:1;height:2px;background:#DAE3E2;margin:0 14px}
+.stepper div:last-child::after{display:none}
+.card{background:#fff;border:1px solid #E1E9E8;border-radius:12px;padding:26px 30px;box-shadow:0 4px 14px rgba(40,20,90,.05)}
+.card h4{margin:0 0 4px;font-size:22px;color:#201f1e}
+.card .sub{font-size:16px;color:#605e5c;margin-bottom:18px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px}
+.f label{display:block;font-size:16px;font-weight:600;color:#323130;margin-bottom:7px}
+.f label em{color:#A4262C;font-style:normal}
+.inp{height:48px;border:1px solid #8A8886;border-radius:4px;background:#fff;font-size:18px;color:#201f1e;display:flex;align-items:center;padding:0 14px;gap:8px;white-space:nowrap;overflow:hidden}
+.inp.ta{height:104px;align-items:flex-start;padding:12px 14px;white-space:normal;line-height:1.45;font-size:17px}
+.inp.sel::after{content:"⌄";margin-left:auto;color:#605e5c;font-size:18px;position:relative;top:-4px}
+.f.full{grid-column:1/-1}
+.type:empty::before{content:"\200b"}
+.caret::after{content:"";display:inline-block;width:2px;height:20px;background:#8A5A2B;margin-left:2px;animation:blink 1s steps(1) infinite;vertical-align:middle}
+@keyframes blink{50%{opacity:0}}
+.pills{display:flex;gap:10px;flex-wrap:wrap}
+.pill{border:1px solid #C3CDCB;border-radius:999px;padding:8px 16px;font-size:16px;color:#323130;background:#fff}
+.pill.on{background:#8A5A2B;border-color:#8A5A2B;color:#fff}
+.pa-side{width:440px;background:#fff;border-left:1px solid #E1E9E8;padding:30px 30px}
+.pa-side h5{margin:0 0 12px;font-size:18px;color:#201f1e}
+.tipc{background:var(--lav);border-radius:10px;padding:18px;font-size:16px;color:#3d3752;line-height:1.5;margin-bottom:16px}
+.chk{display:flex;gap:10px;align-items:center;font-size:16px;color:#323130;padding:8px 0}
+.chk i{width:22px;height:22px;border-radius:50%;border:2px solid #C3CDCB;display:grid;place-items:center;font-style:normal;font-size:13px;color:#fff;transition:.3s}
+.chk.on i{background:var(--ok);border-color:var(--ok)}
+.pa-foot{display:flex;justify-content:flex-end;gap:14px;margin-top:22px}
+.kpi-t{width:100%;border-collapse:collapse;font-size:17px}
+.kpi-t th{text-align:left;font-size:14px;color:#605e5c;font-weight:600;padding:8px 10px;border-bottom:1px solid #E1E9E8;text-transform:uppercase;letter-spacing:.04em}
+.kpi-t td{padding:10px;border-bottom:1px solid #EEF4F3;color:#201f1e;height:48px}
+
+
+.conf{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#F8FBFA}
+.conf-card{width:1000px;background:#fff;border-radius:18px;border:1px solid #E1E9E8;box-shadow:0 20px 50px rgba(40,20,90,.10);padding:46px 56px;text-align:center}
+.okc{width:96px;height:96px;border-radius:50%;background:#DFF6DD;display:grid;place-items:center;margin:0 auto 20px}
+.okc svg{width:52px;height:52px;stroke:var(--ok);stroke-width:3.2;fill:none;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .7s .3s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.conf-card h2{font-size:40px;color:#201f1e}
+.rid{display:inline-flex;align-items:center;gap:16px;margin:22px 0 10px;background:var(--lav);border:1px solid var(--lav3);border-radius:12px;padding:14px 26px}
+.rid span{font-size:16px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+.rid b{font-size:38px;color:var(--vd);letter-spacing:.02em;font-family:"Cascadia Mono","Consolas",ui-monospace,monospace}
+.tl{text-align:left;margin:26px auto 0;width:720px}
+.tl div{display:flex;gap:16px;align-items:center;padding:12px 0;font-size:19px;color:#323130;border-bottom:1px solid #EEF4F3}
+.tl div .tile{width:32px;height:32px;font-size:13px}
+.tl div .s{margin-left:auto;font-size:15px;font-weight:600}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--lav3);border-top-color:var(--v);animation:spin 1s linear infinite;display:inline-block}
+
+
+.ag-head{height:74px;display:flex;align-items:center;gap:16px;padding:0 34px;border-bottom:1px solid #EDEBE9;background:#fff}
+.ag-head h3{font-size:24px;color:#201f1e}
+.ag-head .r{margin-left:auto;display:flex;gap:10px;align-items:center}
+.ag-body{position:absolute;top:74px;left:0;right:0;bottom:0;background:#F3F8F7;padding:24px 34px;display:grid;grid-template-columns:1fr 92px 1fr;grid-template-rows:1fr auto;gap:0}
+.acard{background:#fff;border-radius:14px;border:1px solid #E1E9E8;box-shadow:0 8px 24px rgba(40,20,90,.07);padding:24px 28px;position:relative;overflow:hidden}
+.acard .top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.acard .top h4{margin:0;font-size:22px;color:var(--vd)}
+.acard .top .adv{margin-left:auto}
+.abadge{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#0F766E,#2DB5A8);display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.loader{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-size:19px;color:var(--mut);z-index:2}
+.loader .bars3{display:flex;gap:8px}.loader .bars3 i{width:12px;height:12px;border-radius:50%;background:var(--v2);animation:bounce 1s infinite ease-in-out}
+.loader .bars3 i:nth-child(2){animation-delay:.15s}.loader .bars3 i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+.acard.on .loader{animation:fadeout .4s 1.5s forwards}
+@keyframes fadeout{to{opacity:0;visibility:hidden}}
+.acard .content{opacity:0}
+.acard.on .content{animation:fadein .6s 1.7s forwards}
+@keyframes fadein{to{opacity:1}}
+.summ{font-size:17px;line-height:1.55;color:#323130;background:#F8FBFA;border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.metric{border:1px solid #E4EFED;border-radius:10px;padding:12px 14px}
+.metric span{display:block;font-size:13px;color:#605e5c;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.metric b{font-size:26px;color:#201f1e}
+.meter{height:8px;border-radius:4px;background:#E8F1EF;margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--v),var(--v2));border-radius:4px}
+.gaps h5,.align h5{margin:0 0 8px;font-size:15px;color:#605e5c;text-transform:uppercase;letter-spacing:.06em}
+.gap{display:flex;gap:10px;align-items:flex-start;font-size:16px;color:#323130;padding:7px 0}
+.gap i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#FFF4CE;color:#7A5A00;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+.abar{display:grid;grid-template-columns:230px 1fr 70px;gap:12px;align-items:center;font-size:16px;color:#323130;padding:7px 0}
+.abar .t{height:12px;border-radius:6px;background:#E8F1EF;overflow:hidden}.abar .t i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--v),var(--v2))}
+.abar b{font-size:14px;text-align:right}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--v2);font-size:13px;font-weight:700;text-align:center}
+.ag-foot{position:absolute;left:34px;right:34px;bottom:22px;display:flex;align-items:center;gap:16px;background:#fff;border:1px solid #E1E9E8;border-radius:12px;padding:12px 18px;font-size:17px;color:#323130}
+.ag-foot .btn{margin-left:auto}
+
+
+.ol-top{height:48px;background:#3B6EA8;color:#fff;display:flex;align-items:center;padding:0 18px;gap:16px;font-size:17px;font-weight:600}
+.ol-top .search{margin:0 auto;width:560px;height:32px;border-radius:6px;background:rgba(255,255,255,.92);color:#605e5c;font-size:14px;font-weight:400;display:flex;align-items:center;padding:0 12px}
+.ol-wrap{display:flex;height:calc(100% - 48px)}
+.ol-fold{width:230px;background:#F5F5F5;padding:20px 14px;font-size:16px;color:#323130}
+.ol-fold div{padding:9px 12px;border-radius:6px;display:flex;justify-content:space-between}
+.ol-fold div.a{background:#DCE9F7;font-weight:600}
+.ol-list{width:470px;border-right:1px solid #EDEBE9;background:#fff}
+.ol-list .hdr{padding:16px 20px;font-size:20px;font-weight:600;border-bottom:1px solid #EDEBE9}
+.mail{padding:14px 20px;border-bottom:1px solid #F3F2F1;font-size:15px;color:#605e5c;position:relative}
+.mail b{display:block;font-size:16px;color:#201f1e}
+.mail .s{color:#323130;font-size:15px;margin:2px 0}
+.mail.new{background:#F0F6FD;border-left:4px solid #3B6EA8}
+.mail.new b,.mail.new .s{color:#3B6EA8;font-weight:600}
+.mail .tm{position:absolute;right:20px;top:14px;font-size:13px}
+.ol-read{flex:1;padding:30px 40px;background:#fff;overflow:hidden}
+.ol-read h2{font-size:28px;color:#201f1e;font-weight:600}
+.from{display:flex;gap:14px;align-items:center;margin:18px 0 22px}
+.from .av{width:44px;height:44px;border-radius:50%;background:#E5F1FB;color:#3B6EA8;display:grid;place-items:center;font-weight:700}
+.from b{display:block;font-size:17px}.from span{font-size:14px;color:#605e5c}
+.mailbody{border:1px solid #EDEBE9;border-radius:12px;overflow:hidden;max-width:860px}
+.mailbody .mh{background:linear-gradient(90deg,#134E4A,#0F766E);color:#fff;padding:20px 28px;font-size:22px;font-weight:600}
+.mailbody .mb{padding:24px 28px;font-size:17px;color:#323130;line-height:1.55}
+.track{display:flex;margin:20px 0 22px}
+.track div{flex:1;text-align:center;font-size:14px;color:#605e5c;position:relative;padding-top:38px}
+.track div::before{content:"";position:absolute;top:8px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:#E1E9E8;z-index:1}
+.track div::after{content:"";position:absolute;top:19px;left:-50%;width:100%;height:3px;background:#E1E9E8}
+.track div:first-child::after{display:none}
+.track div.d::before,.track div.d::after{background:var(--v)}
+.track div.c::before{background:#fff;border:4px solid var(--v);box-sizing:border-box}
+.track div.c::after{background:var(--v)}
+.track div.d,.track div.c{color:var(--vd);font-weight:600}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:8px 16px;font-size:16px;margin-bottom:18px}
+.kv span{color:#605e5c}
+
+
+.tm-top{height:48px;background:#E8EFEE;display:flex;align-items:center;padding:0 18px;gap:16px;font-size:16px;font-weight:600;color:#424242;border-bottom:1px solid #E0E0E0}
+.tm-top .search{margin:0 auto;width:560px;height:32px;border-radius:6px;background:#fff;color:#616161;font-size:14px;font-weight:400;display:flex;align-items:center;padding:0 12px}
+.tm-wrap{display:flex;height:calc(100% - 48px)}
+.tm-rail{width:72px;background:#E8EFEE;display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:18px;font-size:11px;color:#616161}
+.tm-rail div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tm-rail div i{width:28px;height:28px;border-radius:8px;background:#D3E0DE;display:block}
+.tm-rail div.a i{background:#5B6BA8}
+.tm-rail div.a{color:#5B6BA8;font-weight:600}
+.tm-chats{width:330px;background:#F5F5F5;padding:16px 10px}
+.tm-chats .hdr{font-size:20px;font-weight:700;padding:4px 10px 14px;color:#242424}
+.tchat{display:flex;gap:12px;align-items:center;padding:10px;border-radius:8px;font-size:15px;color:#424242}
+.tchat .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.tchat b{display:block;color:#242424;font-size:15px}
+.tchat.a{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.tm-main{flex:1;background:#fff;display:flex;flex-direction:column;position:relative}
+.tm-main .ch{height:62px;border-bottom:1px solid #E0E0E0;display:flex;align-items:center;gap:12px;padding:0 24px;font-size:19px;font-weight:700;color:#242424}
+.tm-main .ch .tab{font-size:15px;font-weight:600;color:#5B6BA8;border-bottom:3px solid #5B6BA8;padding:18px 4px 15px;margin-left:24px}
+.tm-main .ch .tab2{font-size:15px;font-weight:400;color:#616161;padding:18px 4px}
+.tm-feed{flex:1;padding:22px 30px;background:#FAFAFA;display:flex;gap:24px;overflow:hidden}
+.acard2{background:#fff;border:1px solid #E0E0E0;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:20px 24px;width:760px;flex:none}
+.acard2 .ttl{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:#242424;margin-bottom:4px}
+.acard2 .s{font-size:15px;color:#616161;margin-bottom:14px}
+.dg{width:100%;border-collapse:collapse;font-size:15px}
+.dg th{text-align:left;font-size:13px;color:#616161;font-weight:600;padding:8px;border-bottom:1px solid #E0E0E0;text-transform:uppercase;letter-spacing:.04em}
+.dg td{padding:11px 8px;border-bottom:1px solid #F0F0F0;color:#242424}
+.dg tr.sel td{background:#EAF6F4}
+.dg .lk{color:#5B6BA8;font-weight:600}
+.rate{display:inline-flex;gap:2px}.rate i{width:10px;height:10px;border-radius:2px;background:#DAE6E4;display:block}.rate i.f{background:var(--v)}
+.detail{flex:1;background:#fff;border:1px solid #E0E0E0;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:20px 24px;display:flex;flex-direction:column;gap:12px}
+.detail h4{margin:0;font-size:20px;color:#242424}
+.qa{background:#F5F5F5;border-radius:10px;padding:12px 14px;font-size:15px;color:#242424;line-height:1.45}
+.qa.me{background:#E8EBFA;align-self:flex-end;max-width:86%}
+.qa .w{font-size:12px;font-weight:700;color:#616161;display:block;margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em}
+.dbtns{display:flex;gap:10px;margin-top:auto}
+.modal-bg{position:absolute;inset:0;background:rgba(20,10,50,.45);display:flex;align-items:center;justify-content:center;z-index:10}
+.modal{width:720px;background:#fff;border-radius:16px;padding:34px 40px;box-shadow:0 30px 80px rgba(0,0,0,.3);text-align:center}
+.modal h3{font-size:32px;color:#201f1e;margin:6px 0 4px}
+.modal .tl{width:100%}
+
+
+.pbi-top{height:48px;background:#1F1F1F;color:#fff;display:flex;align-items:center;padding:0 18px;gap:14px;font-size:16px;font-weight:600}
+.pbi-top .y{width:26px;height:26px;border-radius:5px;background:#F2C811;color:#1F1F1F;display:grid;place-items:center;font-size:12px;font-weight:800}
+.dash{position:absolute;top:48px;left:0;right:0;bottom:0;background:#F3F2F1;padding:22px 28px}
+.dash .dh{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.dash .dh h3{font-size:26px;color:#201f1e}
+.dash .dh .r{margin-left:auto;display:flex;gap:10px;align-items:center}
+.rls{display:inline-flex;align-items:center;gap:8px;background:#E8F5E9;color:#0B6A0B;border:1px solid #A9D8AC;border-radius:6px;padding:5px 12px;font-size:14px;font-weight:600}
+.kt{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px}
+.kt div{background:#fff;border-radius:8px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.kt>div>span{display:block;font-size:14px;color:#605e5c;font-weight:600}
+.kt b{font-size:40px;color:#201f1e;font-weight:600;letter-spacing:-.01em}
+.kt em{font-style:normal;font-size:14px;color:#605e5c;display:block}
+.vis{background:#fff;border-radius:8px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.vis h5{margin:0 0 12px;font-size:16px;color:#201f1e}
+.dgrid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+.dgrid .vis{min-height:478px}
+.dg.tall td{padding:16px 8px}
+.bar-row{display:grid;grid-template-columns:220px 1fr 90px;gap:12px;align-items:center;font-size:15px;color:#323130;padding:7px 0}
+.bar-row .t{height:22px;background:#F3F2F1;border-radius:4px;overflow:hidden}
+.bar-row .t i{display:block;height:100%;width:0;border-radius:4px;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.on .bar-row .t i{width:var(--w)}
+.bar-row b{text-align:right;font-weight:600}
+.fab-top{height:48px;background:linear-gradient(90deg,#0B5C4A,#1B5E3B);color:#fff;display:flex;align-items:center;padding:0 18px;gap:14px;font-size:16px;font-weight:600}
+.kt .bigk{background:linear-gradient(135deg,#134E4A,#0F766E);color:#fff!important}
+.kt .bigk>span,.kt .bigk em{color:rgba(255,255,255,.85)!important}.kt .bigk b{color:#fff!important}
+
+
+.val-bg{background:radial-gradient(1000px 700px at 85% 0%,#14968B 0%,rgba(20,150,139,0) 60%),linear-gradient(135deg,#0B2E2C 0%,#134E4A 50%,#0F766E 100%);color:#fff}
+.vgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:80px}
+.vcard{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:40px 34px 38px;backdrop-filter:blur(4px);min-height:540px;display:flex;flex-direction:column}
+.vcard .num{font-size:124px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vcard .num small{font-size:44px;font-weight:600;letter-spacing:-.01em;margin-left:6px}
+.vcard h3{font-size:32px;margin:30px 0 12px;font-weight:600}
+.vcard p{font-size:23px;line-height:1.45;opacity:.8;margin:0}
+.vcard .foot{margin-top:auto;padding-top:20px;font-size:16px;letter-spacing:.08em;text-transform:uppercase;opacity:.65;font-weight:600}
+.days{display:flex;align-items:baseline;gap:18px}
+.days s{font-size:72px;opacity:.5;text-decoration-thickness:5px}
+.days .arr{font-size:52px;opacity:.7}
+
+
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:64px}
+.ben{display:flex;gap:26px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:20px;padding:44px 40px;min-height:236px;box-shadow:0 16px 36px rgba(19,78,74,.07)}
+.ben .ico{width:76px;height:76px;border-radius:20px;background:linear-gradient(135deg,var(--v),var(--v2));display:grid;place-items:center;flex:none}
+.ben .ico svg{width:40px;height:40px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ben h3{font-size:36px;color:var(--vd);margin-bottom:8px}
+.ben p{font-size:24px;color:var(--mut);line-height:1.5;margin:0}
+.techrow{display:flex;gap:14px;flex-wrap:wrap;margin-top:60px;align-items:center}
+.techrow .lbl{font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--v2);font-weight:700;margin-right:6px}
+.tech{display:inline-flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 16px 8px 8px;font-size:18px;font-weight:600;color:var(--ink)}
+.tech .tile{width:32px;height:32px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="stage">
+<style>
+
+:root{--pk-teal:#0E3B3D;--pk-teal2:#1C5254;--pk-red:#7A1F2B;--pk-cream:#FBF8F1;--pk-gb:#E7EDF0;--pk-amber:#D98E04;--pk-gold:#E3B04B;--pk-ink:#141414;--pk-mut:#5B6366}
+.pk{background:#EFEBE2}
+.pk-card{position:absolute;left:44px;right:44px;top:34px;bottom:80px;background:var(--pk-cream);border:2px solid var(--pk-red);border-radius:22px;padding:58px 84px 0}
+.pk-eye{font-size:17px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--pk-red)}
+.pk-h{font-family:Georgia,"Noto Serif","Times New Roman",serif;font-weight:700;font-size:72px;line-height:1.08;color:var(--pk-ink);letter-spacing:-.01em;margin:14px 0 0}
+.pk-src{position:absolute;left:84px;bottom:26px;font-size:15px;color:#8A8F91}
+.pk-serif{font-family:Georgia,"Noto Serif","Times New Roman",serif}
+.pk-teal{background:var(--pk-teal);color:#fff;border-radius:14px}
+
+.pk-prob{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin-top:46px}
+.pk-prob .lead{font-size:27px;line-height:1.5;color:#2A2F31;margin:0}
+.pk-prob .blk{margin-top:36px;padding:30px 36px;display:flex;align-items:center;gap:30px}
+.pk-prob .blk b{font-family:Georgia,"Noto Serif",serif;font-size:86px;line-height:1;white-space:nowrap}
+.pk-prob .blk span{font-size:24px;line-height:1.4;color:#D9E6E6}
+.pk-rows{display:flex;flex-direction:column;gap:16px}
+.pk-row{display:flex;gap:22px;align-items:center;background:#fff;border:1px solid #E6E1D6;border-radius:14px;padding:20px 26px}
+.pk-x{width:58px;height:58px;flex:none;border-radius:10px;background:#F4E4E2;display:grid;place-items:center}
+.pk-x svg{width:26px;height:26px;stroke:var(--pk-red);stroke-width:3;fill:none;stroke-linecap:round}
+.pk-row h4{margin:0;font-size:26px;color:var(--pk-ink)}
+.pk-row p{margin:4px 0 0;font-size:20px;color:var(--pk-mut)}
+
+.pk-steps{display:flex;align-items:stretch;gap:0;margin-top:52px}
+.pk-step{flex:1;background:var(--pk-gb);border-radius:16px;padding:28px 24px 30px}
+.pk-arr{width:46px;flex:none;display:grid;place-items:center;color:#7C9496;font-size:30px}
+.pk-num{width:52px;height:52px;border-radius:50%;background:#5F8789;color:#fff;display:grid;place-items:center;font-family:Georgia,"Noto Serif",serif;font-size:26px;font-weight:700}
+.pk-step h4{margin:20px 0 8px;font-size:25px;color:var(--pk-ink);line-height:1.2}
+.pk-step p{margin:0;font-size:19px;color:var(--pk-mut);line-height:1.4}
+.pk-ban{margin-top:40px;padding:30px 40px;display:flex;align-items:center;gap:40px}
+.pk-ban b{font-family:Georgia,"Noto Serif",serif;font-size:96px;line-height:1;white-space:nowrap}
+.pk-ban span{font-size:27px;line-height:1.4;color:#D9E6E6}
+
+.pk-tl{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:22px;margin-top:64px}
+.pk-tl::before{content:"";position:absolute;left:8%;right:8%;top:64px;height:4px;background:#C9CFD1;border-radius:2px}
+.pk-node{position:relative;text-align:center}
+.pk-role{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#6E7779;height:30px}
+.pk-role.h{color:var(--pk-amber)}
+.pk-dot{width:72px;height:72px;margin:0 auto;border-radius:50%;background:var(--pk-teal);color:#fff;display:grid;place-items:center;font-family:Georgia,"Noto Serif",serif;font-size:32px;font-weight:700;position:relative;box-shadow:0 0 0 8px var(--pk-cream)}
+.pk-dot.h{background:var(--pk-amber)}
+.pk-node h4{margin:24px 0 8px;font-size:25px;color:var(--pk-ink)}
+.pk-node p{margin:0 6px;font-size:19px;color:var(--pk-mut);line-height:1.4}
+.pk-strip{margin-top:54px;background:var(--pk-gb);border-radius:14px;padding:22px;text-align:center;font-family:Georgia,"Noto Serif",serif;font-size:32px;color:var(--pk-teal);font-weight:700}
+
+.pkd{background:radial-gradient(1200px 900px at 85% 15%,#175052 0%,rgba(23,80,82,0) 60%),var(--pk-teal);color:#fff}
+.pkd .frame{position:absolute;left:44px;right:44px;top:34px;bottom:80px;border:1.5px solid rgba(227,176,75,.45);border-radius:22px}
+.pkd .pk-eye{color:var(--pk-gold)}
+.pkd .big{font-family:Georgia,"Noto Serif",serif;font-weight:700;font-size:120px;line-height:1.04;margin:22px 0 0;letter-spacing:-.01em}
+.pkd .sub{font-size:32px;line-height:1.45;color:#CFE0E0;margin:34px 0 0;max-width:1300px}
+.pkd .who{position:absolute;left:150px;bottom:140px;font-size:22px;color:#CFE0E0;line-height:1.5}
+.pkd .who b{color:#fff;font-size:26px}
+.pk-pill{display:inline-flex;padding:12px 24px;border-radius:999px;border:1.5px solid rgba(227,176,75,.6);color:#fff;font-size:22px;font-weight:600}
+
+.pk-vg{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:50px}
+.pk-v{background:var(--pk-gb);border-radius:16px;padding:34px 30px 30px;min-height:470px;display:flex;flex-direction:column}
+.pk-v.t{background:var(--pk-teal);color:#fff}
+.pk-v .n{font-family:Georgia,"Noto Serif",serif;font-weight:700;font-size:104px;line-height:1;color:var(--pk-teal);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pk-v.t .n{color:#fff}
+.pk-v .n small{font-size:38px;margin-left:6px}
+.pk-v .n s{opacity:.45;font-size:76px}
+.pk-v h3{font-size:29px;margin:28px 0 10px;color:var(--pk-ink)}
+.pk-v.t h3{color:#fff}
+.pk-v p{font-size:21px;line-height:1.45;color:var(--pk-mut);margin:0}
+.pk-v.t p{color:#CFE0E0}
+.pk-v .f{margin-top:auto;padding-top:18px;font-size:14px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#7C8A8C}
+.pk-v.t .f{color:var(--pk-gold)}
+.pk-bg{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:46px}
+.pk-b{background:var(--pk-gb);border-radius:16px;padding:28px 32px;display:flex;gap:24px;align-items:flex-start}
+.pk-b .i{width:58px;height:58px;flex:none;border-radius:12px;background:var(--pk-teal);display:grid;place-items:center}
+.pk-b .i svg{width:28px;height:28px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pk-b h3{margin:2px 0 6px;font-size:27px;color:var(--pk-ink)}
+.pk-b p{margin:0;font-size:21px;color:var(--pk-mut);line-height:1.45}
+.pk-tech{display:flex;gap:12px;align-items:center;margin-top:34px;flex-wrap:wrap}
+.pk-tech .l{font-size:15px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:#7C8A8C;margin-right:6px}
+.pk-tech span.t{background:#fff;border:1px solid #DCD6CA;border-radius:999px;padding:8px 18px;font-size:18px;font-weight:600;color:var(--pk-teal)}
+</style>
+<style>
+
+.pk-card{padding-top:70px}
+.pk-h{font-size:80px}
+.pk-prob{margin-top:64px}
+.pk-prob .lead{font-size:31px}
+.pk-prob .blk{margin-top:48px;padding:38px 40px}.pk-prob .blk b{font-size:96px}.pk-prob .blk span{font-size:26px}
+.pk-rows{gap:22px}.pk-row{padding:28px 30px}.pk-row h4{font-size:30px}.pk-row p{font-size:22px}.pk-x{width:66px;height:66px}
+.pk-steps{margin-top:76px}.pk-step{min-height:290px;padding:34px 28px}.pk-num{width:60px;height:60px;font-size:30px}.pk-step h4{font-size:30px;margin-top:26px}.pk-step p{font-size:22px}
+.pk-ban{margin-top:60px;padding:38px 46px}.pk-ban b{font-size:110px}.pk-ban span{font-size:30px}
+.pk-tl{margin-top:100px}.pk-tl::before{top:74px}.pk-dot{width:92px;height:92px;font-size:40px}.pk-role{font-size:16px}.pk-node h4{font-size:29px;margin-top:30px}.pk-node p{font-size:22px}
+.pk-strip{margin-top:96px;padding:30px;font-size:38px}
+.pk-vg{margin-top:70px}.pk-v{min-height:580px;padding:42px 34px 34px}.pk-v .n{font-size:118px}.pk-v h3{font-size:32px}.pk-v p{font-size:23px}
+.pk-bg{margin-top:66px;gap:28px}.pk-b{padding:40px 38px;min-height:190px}.pk-b h3{font-size:31px}.pk-b p{font-size:24px}.pk-b .i{width:66px;height:66px}
+.pk-tech{margin-top:54px}
+#chrome.dark{background:linear-gradient(180deg,rgba(6,30,31,0),rgba(6,30,31,.6) 40%)}
+</style>
+<style>
+
+.pk{background:radial-gradient(1200px 700px at 85% 10%,#E3F3F0 0%,rgba(239,231,255,0) 60%),radial-gradient(900px 600px at 0% 100%,#EAF5F3 0%,rgba(244,238,255,0) 60%),#fff}
+.pk-card{background:transparent;border:none;border-radius:0;left:0;right:0;top:0;bottom:62px;padding:84px 120px 0}
+.pk-eye{color:var(--v2);font-size:20px;letter-spacing:.14em;display:flex;align-items:center;gap:14px}
+.pk-eye::after{content:"";width:60px;height:2px;background:linear-gradient(90deg,var(--v2),transparent)}
+.pkd .pk-eye::after{background:linear-gradient(90deg,#9ADBD3,transparent)}
+.pk-h{font-family:inherit;font-weight:700;color:var(--vd);letter-spacing:-.02em;font-size:68px}
+.pk-serif,.pk-prob .blk b,.pk-num,.pk-ban b,.pk-dot,.pk-strip,.pk-v .n,.pkd .big{font-family:inherit!important}
+.pk-src{left:120px;bottom:22px;color:#8A9A98}
+.pk-teal{background:linear-gradient(135deg,#134E4A,#0F766E 60%,#14968B);box-shadow:0 20px 44px rgba(19,78,74,.25);border-radius:20px}
+.pk-prob .blk span,.pk-ban span{color:#DDF0ED}
+.pk-prob .lead{color:var(--mut)}
+.pk-row{border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 30px rgba(19,78,74,.07)}
+.pk-x{background:#FDECEF}
+.pk-x svg{stroke:#C4314B}
+.pk-row h4,.pk-step h4,.pk-node h4,.pk-v h3,.pk-b h3{color:var(--vd)}
+.pk-row p,.pk-step p,.pk-node p,.pk-v p,.pk-b p{color:var(--mut)}
+.pk-step{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 40px rgba(19,78,74,.08);position:relative;overflow:hidden}
+.pk-step::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:linear-gradient(90deg,var(--v),var(--v2))}
+.pk-num{background:var(--lav);color:var(--v);font-weight:700}
+.pk-arr{color:var(--v2)}
+.pk-tl::before{background:linear-gradient(90deg,var(--lav3),var(--v2),var(--lav3))}
+.pk-role{color:#8B84A6}.pk-role.h{color:#C25E00}
+.pk-dot{background:linear-gradient(135deg,#0F766E,#14968B);box-shadow:0 0 0 8px #fff,0 12px 26px rgba(15,118,110,.3)}
+.pk-dot.h{background:linear-gradient(135deg,#E08A1E,#C25E00)}
+.pk-strip{background:linear-gradient(90deg,#134E4A,#0F766E 55%,#14968B);color:#fff;border-radius:999px;box-shadow:0 20px 50px rgba(19,78,74,.25)}
+.pkd{background:radial-gradient(1000px 800px at 80% 20%,#14968B 0%,rgba(20,150,139,0) 60%),radial-gradient(900px 700px at 10% 110%,#134E4A 0%,rgba(19,78,74,0) 60%),linear-gradient(135deg,#0C3B37 0%,#115E57 55%,#0F766E 100%)}
+.pkd .frame{display:none}
+.pkd .pk-eye{color:#9ADBD3}
+.pkd .sub{color:rgba(255,255,255,.82)}
+.pkd .who{color:rgba(255,255,255,.8)}
+.pk-pill{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(4px)}
+.pk-v{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 40px rgba(19,78,74,.08)}
+.pk-v .n{color:var(--v)}
+.pk-v.t{background:linear-gradient(160deg,#134E4A,#0F766E);border:none}
+.pk-v.t .n,.pk-v.t h3{color:#fff}.pk-v.t p{color:#DDF0ED}.pk-v.t .f{color:#9ADBD3}
+.pk-v .f{color:#8A9A98}
+.pk-b{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 34px rgba(19,78,74,.07)}
+.pk-b .i{background:var(--lav)}.pk-b .i svg{stroke:var(--v)}
+.pk-tech span.t{color:var(--vd);border-color:var(--lav3)}
+.pk-tech .l{color:#8A9A98}
+#chrome.dark{background:linear-gradient(180deg,rgba(11,31,30,0),rgba(11,31,30,.55) 40%)}
+</style>
+
+
+
+
+
+
+
+
+
+
+<style>
+
+.win.brwwin>.body{top:84px}
+.brw{height:84px;background:#DCDDE3;border-bottom:1px solid #CFCFD6}
+.brw .tabs{height:42px;display:flex;align-items:flex-end;padding:0 10px;gap:2px}
+.brw .tab{height:34px;min-width:270px;max-width:300px;display:flex;align-items:center;gap:9px;padding:0 12px;font-size:13.5px;color:#3b3a39;border-radius:8px 8px 0 0}
+.brw .tab.a{background:#fff;color:#201f1e;font-weight:600;box-shadow:0 -1px 2px rgba(0,0,0,.05)}
+.brw .tab .x{margin-left:auto;color:#8a8886;font-size:15px}
+.brw .fav{width:16px;height:16px;border-radius:4px;flex:none}
+.brw .fav.sp{background:#0F766E}.brw .fav.pa{background:#8A5A2B}.brw .fav.pbi{background:#1B5E3B}
+.brw .plus{font-size:20px;color:#605e5c;padding:0 10px 6px}
+.brw .addr{height:42px;background:#fff;display:flex;align-items:center;gap:14px;padding:0 14px}
+.brw .navs{display:flex;gap:16px;color:#605e5c;font-size:17px}
+.brw .url{flex:1;max-width:1080px;height:30px;border-radius:15px;background:#F1F1F3;font-size:14px;color:#3b3a39;display:flex;align-items:center;padding:0 14px;gap:8px}
+.brw .addr .r{margin-left:auto;display:flex;gap:16px;color:#605e5c;font-size:16px}
+
+.sp2-suite{height:40px;background:#F3F2F1;border-bottom:1px solid #E1DFDD;display:flex;align-items:center;padding:0 16px;gap:14px;font-size:15px;font-weight:600;color:#323130}
+.sp2-suite .search{margin:0 auto;width:460px;height:30px;border-radius:6px;background:#fff;border:1px solid #D2D0CE;color:#605e5c;font-size:13.5px;font-weight:400;display:flex;align-items:center;padding:0 12px;gap:8px}
+.sp2-suite .av{width:28px;height:28px;border-radius:50%;background:#C7E0F4;color:#004578;font-size:12px;display:grid;place-items:center}
+.sp2-head{height:58px;display:flex;align-items:center;padding:0 34px;gap:14px}
+.sp2-head .logo{width:40px;height:40px;border-radius:8px;background:#134E4A;color:#fff;font-weight:700;font-size:15px;display:grid;place-items:center}
+.sp2-head h3{font-size:22px;font-weight:600;color:#201f1e}
+.sp2-head .r{margin-left:auto;display:flex;gap:22px;font-size:13.5px;color:#323130;align-items:center}
+.sp2-head .sp2conf{display:flex;align-items:center;gap:6px;color:#323130}
+.sp2-head .sp2conf i{width:12px;height:14px;background:#605e5c;border-radius:2px 2px 6px 6px;display:inline-block}
+.sp2-nav{height:38px;display:flex;align-items:center;gap:26px;padding:0 34px;font-size:14.5px;color:#323130;border-bottom:1px solid #EDEBE9}
+.sp2-nav .a{font-weight:600;border-bottom:2px solid #134E4A;padding:9px 0 7px}
+.sp2-nav .ed{color:#134E4A}
+.sp2-cmd{height:40px;display:flex;align-items:center;gap:22px;padding:0 34px;font-size:13.5px;color:#323130;border-bottom:1px solid #EDEBE9}
+.sp2-cmd .r{margin-left:auto;display:flex;gap:18px;align-items:center}
+.sp2-cmd .pub{background:#134E4A;color:#fff;border-radius:4px;padding:6px 14px;font-weight:600}
+.sp2-page{padding:22px 70px 0}
+.sp2-hero{display:flex;gap:46px;align-items:center}
+.sp2-hero .tilebox{width:290px;height:290px;flex:none;border-radius:2px;overflow:hidden}
+.sp2-cta{flex:1;border-top:1px solid #C8C6C4;border-bottom:1px solid #C8C6C4;padding:26px 40px;text-align:center}
+.sp2-cta h2{font-size:27px;font-weight:600;color:#201f1e;margin-bottom:12px}
+.sp2-cta p{font-size:16px;line-height:1.55;color:#323130;margin:0 auto 20px;max-width:860px}
+.sp2-btn{display:inline-flex;align-items:center;height:42px;padding:0 26px;border-radius:4px;background:#134E4A;color:#fff;font-size:16px;font-weight:600}
+.sp2-cols{display:grid;grid-template-columns:1fr 1fr;gap:56px;margin-top:22px}
+.sp2-cols h4{margin:0 0 6px;font-size:17px;color:#201f1e}
+.sp2-cols p,.sp2-cols li{font-size:13.6px;line-height:1.5;color:#323130;margin:0}
+.sp2-cols ul{margin:4px 0 8px;padding-left:20px}
+.sp2-cols li{margin-bottom:2px}
+
+.pap-bar{height:44px;background:#fff;border-bottom:1px solid #E1DFDD;display:flex;align-items:center;padding:0 16px;gap:12px;font-size:15px;color:#201f1e}
+.pap-bar b{font-weight:600}
+.pap-bar .i{width:18px;height:18px;border:1.5px solid #605e5c;border-radius:50%;font-size:11px;display:grid;place-items:center;color:#605e5c;font-weight:700}
+.pap-bar .r{margin-left:auto;display:flex;gap:16px;align-items:center;color:#605e5c}
+.pap-bar .share{border:1px solid #C8C6C4;border-radius:4px;padding:4px 12px;color:#201f1e;font-size:14px}
+.pap-canvas{position:absolute;top:44px;left:0;right:0;bottom:0;background:#3B3A39;overflow:hidden}
+.pap-scroll{position:absolute;inset:0;overflow:hidden}
+.pap-inner{position:relative;transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.pap-banner{background:#3B6EA8;color:#fff;padding:22px 60px 22px}
+.pap-banner h2{font-size:28px;font-weight:700;margin-bottom:6px}
+.pap-banner p{font-size:15px;line-height:1.5;margin:0;max-width:1450px;opacity:.96}
+.pap-card{margin:18px 60px 30px;background:#F5F5F5;border-radius:10px;padding:16px 30px 24px}
+.pap-sec{font-size:19px;font-weight:600;color:#3B6EA8;margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid #E1DFDD}
+.pap-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 40px}
+.pf .lb{font-size:14px;font-weight:600;color:#201f1e}
+.pf .lb em{color:#C50F1F;font-style:normal;margin-left:2px}
+.pf .hp{font-size:12.3px;color:#616161;line-height:1.35;margin:2px 0 5px;min-height:16px}
+.pf .ct{height:34px;background:#fff;border:1px solid #D1D1D1;border-bottom:1px solid #616161;border-radius:4px;font-size:14.5px;color:#242424;display:flex;align-items:center;padding:0 10px;gap:8px;white-space:nowrap;overflow:hidden}
+.pf .ct .ph{color:#707070}
+.pf .ct.dd::after{content:"⌄";margin-left:auto;color:#424242;position:relative;top:-4px}
+.pf .ct.dt::after{content:"▦";margin-left:auto;color:#424242;font-size:13px}
+.pf .ct.pp .ph::before{content:"⌕ ";}
+.pf .ct.ml{height:64px;align-items:flex-start;padding-top:8px;white-space:normal;line-height:1.4;font-size:14px}
+.pf.full{grid-column:1/-1}
+.pf .ph.hide{display:none}
+.on>.ph,.pf .ct .type:not(:empty)+.ph{display:none}
+.pq{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 24px;grid-column:1/-1}
+.pap-note{font-style:italic;font-size:13.5px;color:#424242;margin:14px 0 0}
+.pap-foot{display:flex;justify-content:flex-end;gap:12px;margin-top:14px}
+.pap-foot .reset{color:#3B6EA8;font-size:15px;font-weight:600;padding:8px 14px}
+.pap-foot .submit{background:#3B6EA8;color:#fff;font-size:15px;font-weight:600;padding:9px 22px;border-radius:4px}
+.chipsel{display:inline-flex;align-items:center;gap:6px;background:#EBF3FC;color:#0F548C;border-radius:4px;padding:2px 8px;font-size:13.5px}
+
+.rep-wrap{padding:12px 34px 0}
+.rep-ttl{font-size:18px;font-weight:600;color:#201f1e;margin:4px 0 8px;display:flex;align-items:center;gap:10px}
+.rep{border:1px solid #E1DFDD;border-radius:6px;padding:10px 14px;background:#fff}
+.slp{background:#F7F7F8;border:1px solid #E6E6EA;border-radius:12px;padding:10px 14px}
+.dds{display:grid;grid-template-columns:repeat(6,1fr) 34px;gap:12px;align-items:end}
+.dds .l{font-size:11.5px;color:#444;font-weight:600;margin-bottom:3px}
+.dds .b{height:26px;border:1px solid #C8C6C4;border-radius:3px;background:#fff;font-size:12.5px;display:flex;align-items:center;padding:0 8px;color:#323130}
+.dds .b::after{content:"⌄";margin-left:auto;position:relative;top:-3px}
+.eraser{width:30px;height:26px;display:grid;place-items:center;border:1px solid #C8C6C4;border-radius:3px;background:#fff;font-size:13px}
+.tiles .l,.bsl .l{font-size:11.5px;color:#444;font-weight:600;margin:8px 0 3px}
+.tiles .g{display:grid;grid-template-columns:repeat(11,1fr);gap:5px}
+.tiles .g span,.bsl .g span{height:26px;border:1px solid #C8C6C4;border-radius:3px;background:#fff;font-size:11.2px;display:flex;align-items:center;justify-content:center;text-align:center;color:#323130;white-space:nowrap;overflow:hidden;padding:0 4px;transition:.3s}
+.tiles .g span.on,.bsl .g span.on{background:#1B5E3B;border-color:#1B5E3B;color:#fff}
+.bsrow{display:grid;grid-template-columns:1fr 1.4fr 1.6fr 1.4fr;gap:20px}
+.bsl .g{display:flex;gap:5px}.bsl .g span{flex:1}
+.rt{width:100%;border-collapse:collapse;font-size:12.3px;margin-top:8px}
+.rt th{text-align:left;font-weight:600;color:#252423;padding:5px 6px;border-bottom:1.5px solid #8A8886;white-space:nowrap}
+.rt td{padding:3.6px 6px;color:#252423;white-space:nowrap;border-bottom:1px solid #F0F0F0}
+.rt tr:nth-child(even) td{background:#F6F6F6}
+.rt tr.tot td{font-weight:700;border-top:1.5px solid #8A8886;background:#fff}
+.rt tr.me td{background:#E9F3EC!important}
+.rls{font-size:13.5px;font-weight:700;color:#fff;background:#0F766E;border-radius:999px;padding:4px 12px;margin-left:8px;box-shadow:0 0 0 4px rgba(15,118,110,.15)}
+.rt tr.rlsnote td{background:#EFF8F7!important;color:#134E4A;font-weight:600;font-size:12.5px;text-align:left}
+.lk-ok{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;background:#107C10;color:#fff;font-size:10px}
+.lk-no{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;background:#C50F1F;color:#fff;font-size:10px}
+
+.fb-top{height:36px;background:#000;color:#fff;display:flex;align-items:center;padding:0 14px;gap:14px;font-size:13.5px}
+.fb-top .ws{opacity:.9}.fb-top .sens{display:flex;align-items:center;gap:6px;opacity:.95}
+.fb-top .search{margin:0 auto;width:420px;height:26px;border-radius:4px;background:#fff;color:#605e5c;display:flex;align-items:center;padding:0 10px;font-size:12.5px}
+.fb-act{height:32px;background:#fff;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #EDEBE9}
+.fb-act span{font-size:12px;border:1px solid #D2D0CE;border-radius:3px;padding:2px 8px;color:#323130}
+.fb-act span.g{background:#2F855A;color:#fff;border-color:#2F855A}
+.fb-wrap{position:absolute;top:68px;left:0;right:0;bottom:0;display:flex}
+.fb-rail{width:46px;background:#F3F2F1;border-right:1px solid #E1DFDD;display:flex;flex-direction:column;align-items:center;gap:16px;padding-top:14px}
+.fb-rail i{width:20px;height:20px;border-radius:4px;background:#C8C6C4;display:block}
+.fb-page{flex:1;background:#F7F6F2;padding:14px 26px 0;position:relative;overflow:hidden}
+.serif{font-family:Georgia,"Times New Roman",serif}
+.lq-h{display:flex;align-items:flex-start}
+.lq-h h2{font-size:26px;color:#1d1d1b;font-weight:600}
+.lq-h p{margin:2px 0 0;font-size:13px;color:#605e5c}
+.lq-h .asof{margin-left:auto;text-align:right;font-size:12px;color:#323130}
+.lq-h .asof small{display:block;font-size:10px;letter-spacing:.1em;color:#8a8886}
+.lq-bar{margin-top:10px;background:#fff;border:1px solid #E6E3DA;border-radius:8px;height:52px;display:flex;align-items:center;padding:0 16px;gap:10px}
+.lq-bar .prog small{display:block;font-size:10px;letter-spacing:.1em;color:#8a8886;font-weight:700}
+.lq-bar .prog b{font-size:14px;font-weight:600;color:#201f1e}
+.lq-bar .sp{flex:1}
+.lq-btn{height:28px;border:1px solid #C8C6C4;border-radius:4px;background:#fff;font-size:13px;color:#323130;display:inline-flex;align-items:center;gap:6px;padding:0 10px;white-space:nowrap}
+.lq-btn .bd{width:16px;height:16px;border-radius:50%;background:#1B5E3B;color:#fff;font-size:10px;display:grid;place-items:center}
+.lq-btn.dis{color:#A19F9D}
+.lq-btn.sel{min-width:300px}
+.lq-btn.sel::after{content:"⌄";margin-left:auto;position:relative;top:-3px}
+.lq-btn.next{background:#1B5E3B;border-color:#1B5E3B;color:#fff;font-weight:600}
+.lq-card{margin-top:10px;background:#fff;border:1px solid #E6E3DA;border-radius:8px;padding:14px 20px 12px}
+.lq-chips{display:flex;gap:8px}
+.lq-chips span{font-size:11px;letter-spacing:.08em;font-weight:700;border-radius:4px;padding:3px 9px;background:#EDEBE9;color:#605e5c}
+.lq-chips .pend{background:#FFF8EC;color:#B26B00;border:1px solid #E8B65C}
+.lq-chips .appr{background:#E7F4EA;color:#1B5E3B;border:1px solid #7FB892}
+.lq-title{font-size:30px;font-weight:600;color:#1d1d1b;margin:10px 0 8px}
+.lq-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.lq-3 small,.lq-ctx small{display:block;font-size:10px;letter-spacing:.1em;color:#8a8886;font-weight:700}
+.lq-3 div,.lq-ctx div{font-size:14.5px;color:#323130}
+.lq-brief{margin-top:12px;background:#EEF5EF;border:1px solid #D4E6D8;border-radius:8px;padding:14px 20px 14px}
+.lq-brief h5{margin:0 0 6px;font-size:16px;color:#1d1d1b;display:flex;align-items:center;gap:8px}
+.lq-brief p{margin:0;font-size:15px;line-height:1.55;color:#323130}
+.lq-brief small{display:block;margin-top:8px;font-size:9.5px;letter-spacing:.12em;color:#8a8886;font-weight:700}
+.lq-sec{display:flex;align-items:baseline;margin:12px 0 6px}
+.lq-sec h5{margin:0;font-size:16px;color:#1d1d1b}
+.lq-sec span{margin-left:auto;font-size:11px;color:#8a8886}
+.lq-fund{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lq-tile{background:#fff;border:1px solid #E6E3DA;border-radius:6px;padding:9px 14px;min-height:60px}
+.lq-tile small{display:block;font-size:10px;letter-spacing:.1em;color:#8a8886;font-weight:700}
+.lq-tile b{font-size:21px;color:#1d1d1b;font-weight:600}
+.lq-tile.dk{background:#1B5E3B;border-color:#1B5E3B}.lq-tile.dk small{color:#CFE5D6}.lq-tile.dk b{color:#fff}
+.lq-q{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.lq-ctx{background:#fff;border:1px solid #E6E3DA;border-radius:6px;padding:10px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px 30px;margin-top:10px}
+.lq-ctx h5{grid-column:1/-1;margin:0;font-size:15px}
+.lq-drawer{position:absolute;top:0;right:0;bottom:0;width:470px;background:#fff;border-left:1px solid #E1DFDD;box-shadow:-12px 0 30px rgba(0,0,0,.12);padding:20px 24px;z-index:6;display:flex;flex-direction:column;gap:12px}
+.lq-drawer h4{margin:0;font-size:20px;color:#1d1d1b}
+.lq-drawer .ta{border:1px solid #C8C6C4;border-radius:4px;min-height:96px;padding:10px;font-size:14px;line-height:1.45;color:#323130}
+.lq-drawer .lb{font-size:13px;font-weight:600;color:#323130}
+.lq-drawer .amt{height:34px;border:1px solid #C8C6C4;border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:15px}
+.lq-drawer.dec{gap:8px;padding:16px 22px;overflow:hidden;font-family:Arial,sans-serif}
+.lq-drawer.dec .ta{min-height:70px;font-size:13.5px}
+.dform{display:flex;flex-direction:column;gap:7px}
+.df .dl{display:flex;align-items:center;gap:7px;font-size:13.5px;color:#201f1e;margin-bottom:3px}
+.df .dl b{font-weight:700}
+.n1{width:17px;height:17px;border-radius:50%;border:1.5px solid #605e5c;display:grid;place-items:center;font-size:10px;font-weight:700;color:#605e5c;flex:none}
+.n1.ck{border-color:#107C10;color:#107C10}
+.rq{color:#C4314B;font-weight:700;margin-left:-3px}
+.df .dv{height:32px;border:1px solid #C8C6C4;border-radius:4px;display:flex;align-items:center;padding:0 10px;font-size:14px;color:#201f1e;background:#fff}
+.df .dv .ph{color:#A19F9D}
+.df .dv.pillrow{border:none;padding:0}
+.pill{display:inline-flex;align-items:center;height:26px;padding:0 14px;border-radius:999px;font-size:13.5px;font-weight:600}
+.pill.ok{background:#DFF6DD;color:#0E700E;border:1px solid #9FD89F}
+.pill.no{background:#FDE7E9;color:#A4262C;border:1px solid #F1BBBC}
+.dhr{height:1px;background:#E1DFDD;margin:6px 0 2px}
+.dh{font-size:15px;font-weight:700;color:#201f1e}
+.glance{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px;color:#323130}
+.glance small{display:block;font-size:11px;color:#8a8886}
+.lq-dbtn{display:flex;gap:10px;margin-top:6px}
+.lq-dbtn span{height:38px;border-radius:4px;display:inline-flex;align-items:center;padding:0 18px;font-size:14.5px;font-weight:600;border:1px solid #C8C6C4;color:#323130;background:#fff}
+.lq-dbtn span.ap{background:#1B5E3B;border-color:#1B5E3B;color:#fff}
+</style>
+
+<style>.hot{overflow:visible!important}.swap:not(.on){display:none}</style>
+
+
+
+
+
+
+
+
+<section class="screen pkd" data-section="Intro" data-dark="1"
+  data-notes="This is AI Budget Intake. One governed, end-to-end path for incremental strategic budget requests, from ask to decision.">
+  <div class="frame"></div>
+  <div class="pad" style="padding:230px 150px 0">
+    <div class="pk-eye" data-s="0">Harborline Marketing &nbsp;·&nbsp; Finance &amp; Planning</div>
+    <h1 class="big" data-s="0">Harborline Marketing<br>AI Budget Intake</h1>
+    <p class="sub" data-s="0" style="transition-delay:.2s">One governed end-to-end path for incremental strategic budget requests — from ask to decision.</p>
+    <div data-s="0" style="margin-top:40px;transition-delay:.35s"><span class="pk-pill">AI advises · Humans decide · Automation executes the process</span></div>
+  </div>
+</section>
+
+
+<section class="screen soft" data-section="Problem" data-steps="2"
+  data-notes="Let's start with the problem. Each fiscal year, the Marketing team decides how to allocate incremental strategic budget. Historically, budget asks lived in inboxes. There was no standard way to submit, no standard format, making it difficult to capture the ROI and KPIs of every request. Requests were scattered. Tracking was offline, with no audit trail. And every ask looked different.">
+  <div class="float" data-s="0" style="left:90px;top:80px;--r:-4deg;--dx:16px;--dy:12px"><span class="tile" style="background:var(--c-ml)">M</span><div>RE: RE: FW: Budget ask<small>Finance &amp; Planning</small></div></div>
+  <div class="float" data-s="0" style="left:640px;top:70px;--r:3deg;animation-duration:7s"><span class="tile" style="background:#2F855A">S</span><div>Budget_Requests_FINAL_v7.xlsx<small>Edited by someone, somewhere</small></div></div>
+  <div class="float" data-s="0" style="left:1230px;top:110px;--r:-2deg;animation-duration:5s;--dy:16px"><span class="tile" style="background:#C05621">D</span><div>BusinessCase_deck_v5_updated.pptx<small>Attached · 3rd version this week</small></div></div>
+  <div class="float" data-s="0" style="left:30px;top:430px;--r:5deg;animation-duration:8s"><span class="tile" style="background:#2F855A">S</span><div>Q3_asks_copy(2).xlsx<small>Which one is current?</small></div></div>
+  <div class="float" data-s="0" style="left:1495px;top:390px;--r:-5deg;animation-duration:6.5s"><span class="tile" style="background:var(--c-ml)">M</span><div>Following up…<small>Any update on my request?</small></div></div>
+  <div class="float" data-s="0" style="left:150px;top:800px;--r:-3deg;animation-duration:7.5s"><span class="tile" style="background:var(--c-ml)">M</span><div>FW: updated numbers<small>Please use this version instead</small></div></div>
+  <div class="float" data-s="0" style="left:680px;top:850px;--r:2deg;animation-duration:6s;--dx:-14px"><span class="tile" style="background:#2F855A">S</span><div>Tracker_OLD_do_not_use.xlsx<small>Still being used</small></div></div>
+  <div class="float" data-s="0" style="left:1260px;top:800px;--r:4deg;animation-duration:5.5s"><span class="tile" style="background:var(--c-ml)">M</span><div>RE: KPIs for the ask?<small>Missing from the deck</small></div></div>
+  <div class="redq" data-s="1" style="left:500px;top:250px">Did we provide an update in time?</div>
+  <div class="redq" data-s="1" style="left:1180px;top:285px;animation-duration:5s">Offline tracking, no audit trail</div>
+  <div class="redq" data-s="1" style="left:50px;top:650px;animation-duration:4.6s">Every ask looked different</div>
+  <div class="redq" data-s="1" style="left:1600px;top:570px;animation-duration:5.4s;white-space:normal;width:258px;text-align:center;line-height:1.25">Requests scattered across inboxes</div>
+  <div class="chaos-center" data-s="0">
+    <div class="eyebrow" style="justify-content:center">The problem we're trying to solve</div>
+    <div class="h2">Budget asks lived in inboxes</div>
+    <p class="lead" style="margin:20px auto 0;max-width:940px">Each fiscal year, Harborline Marketing and Finance decide how to allocate incremental strategic budget. There was no standard way to submit, no standard format, and it was difficult to capture the ROI and KPIs of every request.</p>
+  </div>
+</section>
+
+
+<section class="screen pk" data-section="Problem" data-steps="2"
+  data-notes="The old process had four manual hand-offs. Email the request. Log it in a spreadsheet. Chase missing detail. Follow up on status. About seven days from request to decision, with reviewers gathering detail, instead of focusing on the strategy of the investment request.">
+  <div class="pk-card">
+    <h2 class="pk-h" data-s="0">The old process</h2>
+    <div class="pk-steps">
+      <div class="pk-step" data-s="0" style="transition-delay:.4s"><div class="pk-num">1</div><h4>Email the ask</h4><p>Free-form request, no standard fields</p></div>
+      <div class="pk-arr" data-s="0" style="transition-delay:.9s">→</div>
+      <div class="pk-step" data-s="0" style="transition-delay:1.1s"><div class="pk-num">2</div><h4>Log it in a spreadsheet</h4><p>Tracker goes stale quickly</p></div>
+      <div class="pk-arr" data-s="0" style="transition-delay:1.6s">→</div>
+      <div class="pk-step" data-s="0" style="transition-delay:1.8s"><div class="pk-num">3</div><h4>Chase missing detail</h4><p>Back-and-forth threads before review</p></div>
+      <div class="pk-arr" data-s="0" style="transition-delay:2.3s">→</div>
+      <div class="pk-step" data-s="0" style="transition-delay:2.5s"><div class="pk-num">4</div><h4>Follow up on status</h4><p>Requesters email to ask where things stand</p></div>
+    </div>
+    <div class="pk-ban pk-teal" data-s="1"><b>~7 days</b><span>average time from request to decision, with reviewers spending their time gathering detail instead of deciding</span></div>
+    <div class="pk-src" data-s="0">Source: program baseline (about 7 days on average, request to decision)</div>
+  </div>
+</section>
+
+
+<section class="screen pk" data-section="Solution" data-steps="2"
+  data-notes="So we built one governed path. The requester submits a form, and automation confirms it. Agents review it, finance leads decide, and the workflow completes. AI advises, humans decide, and automation executes the process.">
+  <div class="pk-card">
+    <div class="pk-eye" data-s="0">The solution</div>
+    <h2 class="pk-h" data-s="0">One governed path, from ask to decision</h2>
+    <div class="pk-tl">
+      <div class="pk-node" data-s="0" style="transition-delay:.4s"><div class="pk-role">Requester</div><div class="pk-dot">1</div><h4>Start at the site</h4><p>Budget Requests intake site</p></div>
+      <div class="pk-node" data-s="0" style="transition-delay:1.0s"><div class="pk-role">Requester</div><div class="pk-dot">2</div><h4>Submit the form</h4><p>Form app captures the full business case</p></div>
+      <div class="pk-node" data-s="0" style="transition-delay:1.6s"><div class="pk-role">Automated</div><div class="pk-dot">3</div><h4>Get confirmation</h4><p>Email sent; record and request number created</p></div>
+      <div class="pk-node" data-s="1" style="transition-delay:.1s"><div class="pk-role">AI · Advisory</div><div class="pk-dot">4</div><h4>Agents review</h4><p>Summary, gaps, rating and strategy fit</p></div>
+      <div class="pk-node" data-s="1" style="transition-delay:.7s"><div class="pk-role h">Human</div><div class="pk-dot h">5</div><h4>Finance leads decide</h4><p>Approve, reject or ask for more info</p></div>
+      <div class="pk-node" data-s="1" style="transition-delay:1.3s"><div class="pk-role">Automated</div><div class="pk-dot">6</div><h4>Workflow completes</h4><p>Approval ID, emails, archive and BI report</p></div>
+    </div>
+    <div class="pk-strip" data-s="1" style="transition-delay:2.0s">AI advises &nbsp;·&nbsp; Humans decide &nbsp;·&nbsp; Automation executes the process</div>
+    <div class="pk-src" data-s="0">Source: program process flow</div>
+  </div>
+</section>
+
+
+<section class="screen pkd" data-section="Walkthrough" data-dark="1"
+  data-notes="Let's see the user experience.">
+  <div class="frame"></div>
+  <div class="pad" style="padding:380px 150px 0">
+    <div class="pk-eye" data-s="0" style="font-size:44px;letter-spacing:.12em;margin-bottom:12px">The user experience</div>
+    <h2 class="big" data-s="0" style="transition-delay:.15s">Let's submit a request</h2>
+  </div>
+</section>
+
+
+<section class="screen ux" data-section="Walkthrough" data-steps="1"
+  data-notes="It starts on the Marketing Budget site, our single front door. The requester clicks Submit Budget Request.">
+  <div class="cap" data-s="0"><span class="num">STEP 1</span><span class="ttl">Start on the Marketing Budget site</span><span class="who">Intake site · Requester</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win brwwin" data-s="0">
+    <div class="brw"><div class="tabs"><div class="tab a"><span class="fav sp"></span>Marketing Budget - Home<span class="x">×</span></div><div class="tab"><span class="fav pa"></span>Budget Intake Form<span class="x">×</span></div><span class="plus">+</span></div>
+      <div class="addr"><span class="navs">← → ⟳</span><div class="url">🔒&nbsp; https://intake.example.com/sites/marketing-budget/</div><span class="r">☆ ⋯</span></div></div>
+    <div class="body">
+      <div class="sp2-suite">⋮⋮⋮&nbsp; Intake site<div class="search">⌕&nbsp; Search this site</div><div class="av">AR</div></div>
+      <div class="sp2-head"><div class="logo">MB</div><h3>Marketing Budget</h3><div class="r"><span class="sp2conf"><i></i>Sample data · fictional</span><span>☆ Add to favorites</span><span>👥 Site access</span></div></div>
+      <div class="sp2-nav"><span class="a">Home</span><span>Documents</span><span>Quarterly Budget Requests</span><span class="ed">✎ Edit navigation</span></div>
+      <div class="sp2-cmd"><span>Page details</span><span>Preview</span><span>Analytics</span><div class="r"><span style="color:#605e5c">Draft, published on 9/29/26</span><span>Share</span><span>✎ Edit</span><span class="pub">Publish changes</span></div></div>
+      <div class="sp2-page">
+        <div class="sp2-hero">
+          <div class="tilebox">
+            <svg viewBox="0 0 290 290" width="290" height="290">
+              <rect width="290" height="290" fill="#0B4F55"/>
+              <text x="22" y="46" font-family="Georgia,serif" font-size="25" fill="#fff">Marketing</text>
+              <text x="22" y="82" font-family="Georgia,serif" font-size="29" fill="#E2B13C" font-style="italic">Budget Requests</text>
+              <path d="M6 262 Q 140 215 284 118" stroke="#E2B13C" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/>
+              <rect x="34" y="114" width="112" height="146" rx="8" fill="#F4F1E8"/>
+              <rect x="70" y="106" width="40" height="16" rx="4" fill="#E2B13C"/>
+              <circle cx="90" cy="160" r="24" fill="#0B4F55"/>
+              <path d="M90 160 L90 136 A24 24 0 0 1 112 168 Z" fill="#E2B13C"/>
+              <path d="M90 160 L112 168 A24 24 0 0 1 98 183 Z" fill="#6FB7B0"/>
+              <rect x="50" y="198" width="80" height="6" rx="3" fill="#B8C9C7"/><rect x="50" y="212" width="64" height="6" rx="3" fill="#B8C9C7"/><rect x="50" y="226" width="72" height="6" rx="3" fill="#B8C9C7"/><rect x="50" y="240" width="50" height="6" rx="3" fill="#B8C9C7"/>
+              <line x1="168" y1="196" x2="262" y2="196" stroke="#B8C9C7" stroke-width="2"/>
+              <rect x="174" y="166" width="14" height="30" fill="#6FB7B0"/><rect x="196" y="146" width="14" height="50" fill="#E2B13C"/><rect x="218" y="156" width="14" height="40" fill="#6FB7B0"/><rect x="240" y="126" width="14" height="70" fill="#E2B13C"/>
+              <rect x="196" y="208" width="72" height="72" rx="8" fill="#E8E4D8"/><rect x="204" y="215" width="56" height="15" rx="3" fill="#0B4F55"/>
+              <g font-family= font-size="15" font-weight="700" fill="#0B4F55" text-anchor="middle"><text x="217" y="251">+</text><text x="247" y="251">−</text><text x="217" y="273">×</text><text x="247" y="273">=</text></g>
+              <circle cx="160" cy="258" r="21" fill="#E2B13C" stroke="#C4932A" stroke-width="3"/><text x="160" y="266" font-family="Georgia,serif" font-size="22" font-weight="700" fill="#0B4F55" text-anchor="middle">$</text>
+            </svg>
+          </div>
+          <div class="sp2-cta">
+            <h2>Submit a Budget Request</h2>
+            <p>Use the request form below to submit your Marketing budget request for review and approval. Requests tied to specific deadlines should be submitted as early as possible so they can be reviewed in time.</p>
+            <span class="sp2-btn hot" data-hot="0">Submit Budget Request</span>
+          </div>
+        </div>
+        <div class="sp2-cols">
+          <div><h4>Why we use this form</h4>
+            <p>This form gives Marketing a single, consistent way to capture <b>non-fixed expense requests</b> and bring them into one view. Routing every ask through the form means discretionary spend is visible, comparable, and ready for trade-off discussions with the leadership team — so we can fund the work that best aligns to marketing priorities each quarter.</p>
+            <h4 style="margin-top:10px">Before you submit</h4>
+            <ul><li>Tie your request to the marketing priority it supports.</li><li>Submit deadline-driven asks early to allow review time.</li><li>Status updates (approved/rejected/info needed) will be sent via email.</li></ul></div>
+          <div><h4>What this form is for: Non-Fixed Expenses</h4>
+            <p>Non-fixed expenses are discretionary, strategy-driven spend the leadership chooses to invest in for a given quarter or year. These requests should align to marketing priorities and stay visible for trade-off discussions.</p>
+            <ul><li><b>Characteristics:</b> Discretionary, strategy-linked, can be re-prioritized, and may be new or one-time.</li><li><b>Examples:</b> Net-new programs, campaigns, events, pilots, and incremental headcount-adjacent program work.</li><li><b>How requests are handled:</b> Each ask must be submitted through the Budget Request Intake form (full-year and multi-quarter asks are allowed). Requests are reviewed and approved by the Marketing leadership team, then disbursed quarterly.</li><li>An approval reference number is required before funds can be released.</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+
+
+<section class="screen ux" data-section="Walkthrough" data-steps="5"
+  data-notes="The intake app has four sections. Request details. Strategy and impact, including the KPI it should move. The investment, split by quarter. And risks and dependencies. Then, submit.">
+  <div class="cap" data-s="0"><span class="num">STEP 2</span><span class="ttl">Complete the intake form — four sections</span><span class="who">Low-code form app · Requester</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win brwwin" data-s="0">
+    <div class="brw"><div class="tabs"><div class="tab"><span class="fav sp"></span>Marketing Budget - Home<span class="x">×</span></div><div class="tab a"><span class="fav pa"></span>Budget Intake Form<span class="x">×</span></div><span class="plus">+</span></div>
+      <div class="addr"><span class="navs">← → ⟳</span><div class="url">🔒&nbsp; https://forms.example.com/budget-intake/…</div><span class="r">☆ ⋯</span></div></div>
+    <div class="body">
+      <div class="pap-bar"><b>Budget Intake</b><span class="i">i</span><div class="r"><span class="share">Share ⌄</span><span>⛶</span><span>⤓</span></div></div>
+      <div class="pap-canvas"><div class="pap-scroll" data-scrollbox="14"><div class="pap-inner">
+        <div class="pap-banner"><h2>Budget Intake</h2><p>This form captures annual incremental budget requests for Marketing leadership review. Submissions should clearly explain the business need, strategic alignment, investment amount, expected impact, risks, dependencies, and consequences of not funding the request.</p></div>
+        <div class="pap-card">
+          <div class="pap-sec">Request details</div>
+          <div class="pap-grid">
+            <div class="pf full"><div class="lb">Request Title</div><div class="hp">Enter a short, clear name for the request.</div><div class="ct hot" data-hot="0"><span class="type" data-s="1">Nurture Content Refresh</span></div></div>
+            <div class="pf"><div class="lb">Requestor<em>*</em></div><div class="hp"></div><div class="ct pp"><span class="ph" data-until="1">Search people...</span><span class="chipsel" data-s="1" style="transition-delay:.6s">Alex Rivera</span></div></div>
+            <div class="pf"><div class="lb">Initiative Owner<em>*</em></div><div class="hp">Who is accountable for execution if this request is approved?</div><div class="ct pp"><span class="ph" data-until="1">Search people...</span><span class="chipsel" data-s="1" style="transition-delay:.9s">Sam Okafor</span></div></div>
+            <div class="pf"><div class="lb">Requesting Team<em>*</em></div><div class="hp">Select the team that owns the request and will be accountable for the investment outcome.</div><div class="ct dd"><span class="ph" data-until="1">Find items</span><span class="type" data-s="1" data-delay="1100">Customer Programs</span></div></div>
+            <div class="pf"><div class="lb">Sponsor<em>*</em></div><div class="hp">Select the senior leader sponsoring or endorsing this request.</div><div class="ct dd"><span class="ph" data-until="1">Find items</span><span class="type" data-s="1" data-delay="1500">Jordan Lee</span></div></div>
+            <div class="pf"><div class="lb">Quarter of this Request<em>*</em></div><div class="hp">Select the current QTR as of this request.</div><div class="ct dd"><span class="ph" data-until="1">Find items</span><span class="type" data-s="1" data-delay="1900">Q2</span></div></div>
+            <div class="pf"><div class="lb">Requested Date</div><div class="hp">&nbsp;</div><div class="ct dt"><span class="type" data-s="1" data-delay="2100">11/20/2026</span></div></div>
+          </div>
+          <div class="pap-sec" data-scrollto="2">Strategy &amp; impact</div>
+          <div class="pap-grid">
+            <div class="pf full"><div class="lb">Strategy Alignment</div><div class="hp">Select the strategy or priority this request supports.</div><div class="ct dd"><span class="ph" data-until="2">Find items</span><span class="type" data-s="2" data-delay="200">Customer Lifecycle Strategy</span></div></div>
+            <div class="pf"><div class="lb">Funnel<em>*</em></div><div class="hp">Select where this investment drives impact in the customer journey: Top = builds awareness, Middle = drives engagement/consideration, Bottom = drives conversion or leads</div><div class="ct dd"><span class="ph" data-until="2">Find items</span><span class="type" data-s="2" data-delay="1300">Middle</span></div></div>
+            <div class="pf"><div class="lb">Marketing Objective<em>*</em></div><div class="hp">Select the primary marketing objective this investment is expected to support.<br>&nbsp;</div><div class="ct dd"><span class="ph" data-until="2">Find items</span><span class="type" data-s="2" data-delay="1700">Customer Engagement</span></div></div>
+            <div class="pf full"><div class="lb">Marketing Objective — Other</div><div class="hp">If you selected Other, describe the objective in a short phrase.</div><div class="ct"></div></div>
+            <div class="pf"><div class="lb">Expected Impact — KPI</div><div class="hp">Select the primary outcome or KPI this investment is expected to influence.</div><div class="ct dd"><span class="ph" data-until="2">Find items</span><span class="type" data-s="2" data-delay="2200">Email Click-Through Rate</span></div></div>
+            <div class="pf"><div class="lb">Expected Impact KPI — Other</div><div class="hp">What measurable results do you expect to drive with this investment? Provide source of data if available.</div><div class="ct"></div></div>
+          </div>
+          <div class="pap-sec" data-scrollto="3">Investment</div>
+          <div class="pap-grid">
+            <div class="pf"><div class="lb">New Investment or Extension?<em>*</em></div><div class="hp">Select whether this is a net-new funding request or an extension of an existing investment.</div><div class="ct dd"><span class="ph" data-until="3">Find items</span><span class="type" data-s="3" data-delay="200">Extension</span></div></div>
+            <div class="pf"><div class="lb">Investment Ask Annual Total<em>*</em></div><div class="hp">Note: The annual total should equal the sum of Q1-Q4 investment ask amounts.</div><div class="ct"><span class="type" data-s="3" data-delay="600">48,000</span></div></div>
+            <div class="pq">
+              <div class="pf"><div class="lb">Q1<em>*</em></div><div class="hp">Enter the portion of the total request needed in Q1. Enter 0 if no Q1 funding is needed.</div><div class="ct"><span class="type" data-s="3" data-delay="1000">0</span></div></div>
+              <div class="pf"><div class="lb">Q2<em>*</em></div><div class="hp">Enter the portion of the total request needed in Q2. Enter 0 if no Q2 funding is needed.</div><div class="ct"><span class="type" data-s="3" data-delay="1200">12,000</span></div></div>
+              <div class="pf"><div class="lb">Q3<em>*</em></div><div class="hp">Enter the portion of the total request needed in Q3. Enter 0 if no Q3 funding is needed.</div><div class="ct"><span class="type" data-s="3" data-delay="1400">24,000</span></div></div>
+              <div class="pf"><div class="lb">Q4<em>*</em></div><div class="hp">Enter the portion of the total request needed in Q4. Enter 0 if no Q4 funding is needed.</div><div class="ct"><span class="type" data-s="3" data-delay="1800">12,000</span></div></div>
+            </div>
+            <div class="pf"><div class="lb">Cost center<em>*</em></div><div class="hp">Which cost center should the funds be transferred to?</div><div class="ct"><span class="type" data-s="3" data-delay="2200">CC-SAMPLE-2052</span></div></div>
+          </div>
+          <div class="pap-sec" data-scrollto="4">Risks &amp; dependencies</div>
+          <div class="pap-grid">
+            <div class="pf full"><div class="lb">What would be the impact of not receiving this funding?</div><div class="hp"></div><div class="ct ml"><span class="type" data-s="4" data-delay="200" data-speed="10">Nurture tracks keep running on outdated content, and customer engagement keeps declining through H2.</span></div></div>
+            <div class="pf"><div class="lb">Dependencies</div><div class="hp">List any and all dependencies to the request.</div><div class="ct ml"><span class="type" data-s="4" data-delay="1500" data-speed="10">Content agency capacity; marketing automation template update.</span></div></div>
+            <div class="pf"><div class="lb">Comments</div><div class="hp">Add additional context reviewers should know that is not captured above. Keep it concise and decision-relevant</div><div class="ct ml"><span class="type" data-s="4" data-delay="2300" data-speed="10">Refreshes 18 emails across three tracks; reuses approved creative.</span></div></div>
+          </div>
+          <div class="pap-note">Attachments are optional. After submitting this request, you can add files before finishing.</div>
+          <div class="pap-foot"><span class="reset">Reset</span><span class="submit hot" data-hot="4">Submit request</span></div>
+        </div>
+      </div></div></div>
+    </div>
+  </div>
+  
+</section>
+
+
+<section class="screen ux" data-section="Walkthrough" data-steps="1"
+  data-notes="It's saved to one consolidated system of record, and a request number is assigned automatically.">
+  <div class="cap" data-s="0"><span class="num">STEP 3</span><span class="ttl">Submitted — request number assigned</span><span class="who">Low-code form app · workflow automation</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win brwwin" data-s="0">
+    <div class="brw"><div class="tabs"><div class="tab"><span class="fav sp"></span>Marketing Budget - Home<span class="x">×</span></div><div class="tab a"><span class="fav pa"></span>Budget Intake Form<span class="x">×</span></div><span class="plus">+</span></div>
+      <div class="addr"><span class="navs">← → ⟳</span><div class="url">🔒&nbsp; https://forms.example.com/budget-intake/…</div><span class="r">☆ ⋯</span></div></div>
+    <div class="body">
+      <div class="pap-bar"><b>Budget Intake</b><span class="i">i</span><div class="r"><span class="share">Share ⌄</span><span>⛶</span><span>⤓</span></div></div>
+      <div class="pap-canvas">
+        <div class="pap-banner"><h2>Budget Intake</h2><p>Thank you — your request has been submitted for Marketing leadership review.</p></div>
+        <div class="pap-card" style="display:grid;grid-template-columns:1.1fr 1fr;gap:40px;padding:30px 40px">
+          <div>
+            <div style="display:flex;align-items:center;gap:16px"><div class="okc" style="width:64px;height:64px;margin:0"><svg viewBox="0 0 24 24" style="width:36px;height:36px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><div><div style="font-size:26px;font-weight:700;color:#201f1e">Request submitted</div><div style="font-size:15px;color:#616161">Nurture Content Refresh · Customer Programs</div></div></div>
+            <div class="rid" style="margin:22px 0 6px"><span>Request #</span><b>2052</b></div>
+            <div class="tl" style="width:100%;margin-top:14px">
+              <div data-s="0" style="transition-delay:.5s"><span class="tile" style="background:var(--c-st)">SR</span>Saved to one consolidated system of record<span class="s" style="color:var(--ok)">✓ Done</span></div>
+              <div data-s="0" style="transition-delay:.9s"><span class="tile" style="background:var(--c-au)">AU</span>Request number generated by workflow automation<span class="s" style="color:var(--ok)">✓ Done</span></div>
+              <div data-s="0" style="transition-delay:1.3s"><span class="tile" style="background:var(--c-ag)">AG</span>Review &amp; Strategy agents triggered<span class="s" style="color:var(--v)"><span class="spin"></span>&nbsp; Running</span></div>
+              <div data-s="0" style="transition-delay:1.7s"><span class="tile" style="background:var(--c-ml)">M</span>Confirmation email sent to requester<span class="s" style="color:var(--ok)">✓ Sent</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="pap-sec" style="margin-top:0">Attachments (optional)</div>
+            <div style="border:2px dashed #B3B0AD;border-radius:8px;height:200px;display:grid;place-items:center;text-align:center;color:#616161;font-size:15px;background:#fff">⤒<br>Drop files here or browse<br><span style="font-size:13px">e.g. brief, agency estimate</span></div>
+            <div class="pap-note">Attachments are optional. You can add files before finishing.</div>
+            <div class="pap-foot"><span class="reset">Add files</span><span class="submit hot" data-hot="0">Finish</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+
+<style>
+.olw-list{width:410px;background:#fff;border-right:1px solid #E1DFDD;overflow:hidden}
+.olw-list .hdr{padding:12px 18px;font-size:17px;font-weight:600;color:#201f1e;border-bottom:1px solid #EDEBE9;display:flex;gap:16px;align-items:center}
+.olw-list .hdr span{font-size:13px;font-weight:400;color:#605e5c}
+.olw-list .hdr span.a{color:#3B6EA8;font-weight:600;border-bottom:2px solid #3B6EA8;padding-bottom:2px}
+.olw-list .mail{padding:11px 18px;font-size:13px}
+.olw-list .mail b{font-size:14px}
+.olw-list .mail .s{font-size:13px;line-height:1.3}
+.olw-list .mail .tm{right:18px;top:11px;font-size:12px}
+.rqm{max-width:820px;font-family:Arial,sans-serif;color:#201f1e}
+.rqm h3{font-size:26px;font-weight:700;color:#1F3864;margin:6px 0 12px;line-height:1.2}
+.rqm p{font-size:15px;margin:0 0 10px}
+.rqm .card{border:1px solid #BDD7EE;background:#F5F8FB;border-radius:10px;padding:12px 16px 14px;margin:12px 0 14px}
+.rqm .card .rt{font-size:16px;font-weight:700;color:#1F3864;margin-bottom:8px}
+.rqm table{border-collapse:collapse;width:100%;font-size:13.5px;background:#fff}
+.rqm td{border:1px solid #BFBFBF;padding:4px 10px;line-height:1.35}
+.rqm td:first-child{font-weight:700;width:42%}
+.rqm a{color:#0563C1;text-decoration:underline}
+</style>
+<section class="screen ux" data-section="Walkthrough" data-steps="2"
+  data-notes="Right away, the requester gets a confirmation email, with every detail of the request, and a link to check for updates.">
+  <div class="cap" data-s="0"><span class="num">STEP 4</span><span class="ttl">Instant confirmation email</span><span class="who">Email · via workflow automation</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win" data-s="0">
+    <div class="olw-title"><b>Mail</b><div class="search">⌕&nbsp; Search</div><div class="wc"><span>—</span><span>☐</span><span>✕</span></div></div>
+    <div class="olw-tabs"><span>File</span><span class="a">Home</span><span>View</span><span>Help</span></div>
+    <div class="olw-rib"><span><i></i>New mail ⌄</span><span class="sep"></span><span><i></i>Delete</span><span><i></i>Archive</span><span><i></i>Report ⌄</span><span class="sep"></span><span><i></i>Move to ⌄</span><span><i></i>Reply</span><span><i></i>Reply all</span><span><i></i>Forward</span><span class="sep"></span><span><i></i>Read / Unread</span><span>⋯</span></div>
+    <div class="olw-wrap">
+      <div class="olw-rail"><div class="a">Inbox</div><div>Drafts</div><div>Sent Items</div><div>Deleted Items</div><div>Archive</div></div>
+      <div class="olw-list"><div class="hdr">Inbox <span class="a">Focused</span><span>Other</span></div>
+        <div class="mail new hot" data-hot="0" data-s="0" style="transition-delay:.6s"><span class="tm">9:42 AM</span><b>Budget Intake (automated)</b><div class="s">New Budget Request Submitted - Budget Requests Site</div>New Quarterly Budget Request Submitted…</div>
+        <div class="mail"><span class="tm">Thu</span><b>Lifecycle Marketing</b><div class="s">Email template review</div>Comments on the new layouts…</div>
+        <div class="mail"><span class="tm">Wed</span><b>Marketing Analytics</b><div class="s">Weekly performance readout</div>Highlights and trends…</div>
+        <div class="mail"><span class="tm">Mon</span><b>Budget Intake (automated)</b><div class="s">Budget Request Approved - #2044</div>Approval reference number…</div>
+        <div class="mail"><span class="tm">Fri</span><b>Events Team</b><div class="s">Planning calendar update</div>Updated dates for next quarter…</div>
+      </div>
+      <div class="olw-read">
+        <div data-until="1" style="height:100%;display:grid;place-items:center;color:#a19f9d;font-size:18px">Select an item to read</div>
+        <div data-s="1">
+          <span class="x">✕</span>
+          <div class="olw-subj">New Budget Request Submitted - Budget Requests Site</div>
+          <div class="olw-from"><div class="av">MB</div><div><b>Budget Intake (automated)</b>To: Alex Rivera · Fri 11/20/2026 9:42 AM</div></div>
+          <div class="rqm">
+            <h3>New Quarterly Budget Request Submitted - Budget Requests Site</h3>
+            <p>Hi Team,</p>
+            <p>A new budget request was submitted to the consolidated budget request system of record on 11/20/2026.</p>
+            <div class="card">
+              <div class="rt">Request: 2052 "Nurture Content Refresh"</div>
+              <table>
+                <tr><td>Approval Status</td><td>Pending</td></tr>
+                <tr><td>Requestor</td><td>Alex Rivera</td></tr>
+                <tr><td>Initiative Owner</td><td>Sam Okafor</td></tr>
+                <tr><td>Requesting Team</td><td>Customer Programs</td></tr>
+                <tr><td>Sponsor</td><td>Jordan Lee | <a>jordan.lee@example.com</a></td></tr>
+                <tr><td>Quarter Requested</td><td>Q2</td></tr>
+                <tr><td>Funnel</td><td>Middle</td></tr>
+                <tr><td>Investment Ask Total</td><td>$48,000</td></tr>
+                <tr><td>Q1 Investment Ask</td><td>$0</td></tr>
+                <tr><td>Q2 Investment Ask</td><td>$12,000</td></tr>
+                <tr><td>Q3 Investment Ask</td><td>$24,000</td></tr>
+                <tr><td>Q4 Investment Ask</td><td>$12,000</td></tr>
+              </table>
+            </div>
+            <p>The Marketing leadership team will review your request and follow up with a decision. Thank you for submitting.</p>
+            <p>For updates, see the <a class="hot" data-hot="1">Budget Request List</a>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+
+<style>
+.sflow{display:flex;align-items:stretch;gap:8px;margin-top:16px}
+.sflow .sn{flex:1;background:#F2F8F7;border:1px solid #D5EAE7;border-radius:10px;padding:10px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15.5px;font-weight:600;color:var(--vd);text-align:center}
+.sflow .sn small{font-size:12.5px;font-weight:500;color:var(--mut)}
+.sflow .sn.rec{background:#EEF8F0;border-color:#BFDCC7;color:#1B5E3B}
+.sflow .sa{display:grid;place-items:center;color:var(--v2);font-size:22px;font-weight:700}
+</style>
+
+<section class="screen ux" data-section="Walkthrough" data-steps="2"
+  data-notes="Requesters can track status anytime in a BI report, right on the site, with row-level security built in. So Alex sees only their own requests. Nobody else's.">
+  <div class="cap" data-s="0"><span class="num">STEP 5</span><span class="ttl">Track status in a BI report — row-level security on</span><span class="who">Intake site · BI report</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win brwwin" data-s="0">
+    <div class="brw"><div class="tabs"><div class="tab a"><span class="fav sp"></span>Marketing Budget - Home<span class="x">×</span></div><div class="tab"><span class="fav pa"></span>Budget Intake Form<span class="x">×</span></div><span class="plus">+</span></div>
+      <div class="addr"><span class="navs">← → ⟳</span><div class="url">🔒&nbsp; https://intake.example.com/sites/marketing-budget/</div><span class="r">☆ ⋯</span></div></div>
+    <div class="body">
+      <div class="sp2-suite">⋮⋮⋮&nbsp; Intake site<div class="search">⌕&nbsp; Search this site</div><div class="av">AR</div></div>
+      <div class="sp2-head" style="height:50px"><div class="logo" style="width:34px;height:34px;font-size:13px">MB</div><h3 style="font-size:19px">Marketing Budget</h3><div class="r"><span class="sp2conf"><i></i>Sample data · fictional</span><span>☆ Add to favorites</span><span>👥 Site access</span></div></div>
+      <div class="sp2-nav" style="height:34px"><span class="a" style="padding:7px 0 5px">Home</span><span>Documents</span><span>Quarterly Budget Requests</span><span class="ed">✎ Edit navigation</span></div>
+      <div class="rep-wrap">
+        <div class="rep-ttl">Request status <span class="tile" style="background:#C9A227;color:#3b2e00;width:22px;height:22px;font-size:10px">BI</span><span style="font-size:13px;color:#605e5c;font-weight:400">BI report · embedded</span><span class="rls">🔒 Row-level security: you see only your requests</span><span style="font-size:13px;color:#605e5c;font-weight:400;margin-left:auto">Signed in as Alex Rivera</span></div>
+        <div class="rep">
+          <div class="slp">
+            <div class="dds">
+              <div><div class="l">Sponsor</div><div class="b">All</div></div><div><div class="l">Initiative Owner</div><div class="b">All</div></div><div><div class="l">Cost center</div><div class="b">All</div></div><div><div class="l">Strategy Alignment</div><div class="b">All</div></div><div><div class="l">Marketing Objective</div><div class="b">All</div></div><div><div class="l">Expected Impact - KPI</div><div class="b">All</div></div><div class="eraser" title="Clear filters">⌫</div>
+            </div>
+            <div class="tiles"><div class="l">Requesting Team</div><div class="g">
+              <span>Brand &amp; Creative</span><span>Business Planning</span><span>Customer Programs</span><span>Demand Generation</span><span>Digital Experience</span><span>Events</span><span>Field Marketing</span><span>Partner Marketing</span><span>Product Marketing</span><span>Thought Leadership</span><span>Web &amp; Content</span></div></div>
+            <div class="bsrow">
+              <div class="bsl"><div class="l">New Investment or Extension?</div><div class="g"><span>Extension</span><span>Net-new</span></div></div>
+              <div class="bsl"><div class="l">Funnel</div><div class="g"><span>Bottom</span><span>Middle</span><span>Top</span></div></div>
+              <div class="bsl"><div class="l">Quarter</div><div class="g"><span>Q1</span><span>Q2</span><span>Q3</span><span>Q4</span></div></div>
+              <div class="bsl"><div class="l">Approval Status</div><div class="g"><span>Approved</span><span class="hot" data-hot="0" data-on="1">Pending</span><span>Rejected</span></div></div>
+            </div>
+          </div>
+          <table class="rt">
+            <tr><th>Request #</th><th>Request Name</th><th>Requesting Team</th><th>Approval Status</th><th>Link</th><th>Quarters Requested</th><th>New Investment or Extension?</th><th>Initiative Owner</th><th>Sponsor</th></tr>
+            <tr data-until="1"><td>2042</td><td>Website Search Optimization</td><td>Customer Programs</td><td>Approved</td><td><span class="lk-ok">✓</span></td><td>Q1</td><td>Net-new</td><td>Riley Chen</td><td>Casey Morgan</td></tr>
+            <tr class="me"><td><b>2052</b></td><td><b>Nurture Content Refresh</b></td><td>Customer Programs</td><td><b>Pending</b></td><td></td><td>Q2, Q3, Q4</td><td>Extension</td><td>Sam Okafor</td><td>Jordan Lee</td></tr>
+            <tr data-until="1"><td>2057</td><td>Preference Center Update</td><td>Customer Programs</td><td>Approved</td><td><span class="lk-ok">✓</span></td><td>Q1</td><td>Net-new</td><td>Sam Okafor</td><td>Jordan Lee</td></tr>
+            <tr class="rlsnote"><td colspan="9">🔒 Showing only requests submitted by Alex Rivera — other requesters' rows are hidden by row-level security.</td></tr>
+            <tr class="tot"><td>Total</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+<style>
+
+.olw-title{height:40px;background:#EDEBE9;display:flex;align-items:center;padding:0 14px;gap:14px;font-size:14px;color:#201f1e}
+.olw-title .search{margin:0 auto;width:520px;height:28px;border-radius:6px;background:#fff;border:1px solid #D2D0CE;color:#605e5c;font-size:13px;display:flex;align-items:center;padding:0 10px}
+.olw-title .wc{display:flex;gap:22px;color:#424242}
+.olw-tabs{height:34px;background:#F5F5F5;display:flex;align-items:flex-end;gap:22px;padding:0 18px;font-size:14px;color:#323130}
+.olw-tabs span{padding-bottom:7px}
+.olw-tabs span.a{color:#3B6EA8;font-weight:600;border-bottom:3px solid #3B6EA8;padding-bottom:4px}
+.olw-rib{height:44px;background:#fff;border-bottom:1px solid #E1DFDD;display:flex;align-items:center;gap:6px;padding:0 14px;font-size:13.5px;color:#323130}
+.olw-rib span{padding:5px 10px;border-radius:4px;display:inline-flex;align-items:center;gap:6px}
+.olw-rib span i{width:16px;height:16px;border-radius:3px;background:#D6E6F7;display:inline-block}
+.olw-rib .sep{width:1px;height:22px;background:#E1DFDD;padding:0}
+.olw-wrap{position:absolute;top:118px;left:0;right:0;bottom:0;display:flex}
+.olw-rail{width:150px;background:#FAF9F8;border-right:1px solid #E1DFDD;padding:14px 8px;font-size:13.5px;color:#323130}
+.olw-rail div{padding:8px 10px;border-radius:4px}
+.olw-rail div.a{background:#DCE9F7;font-weight:600}
+.olw-read{flex:1;background:#fff;padding:16px 28px;overflow:hidden;position:relative}
+.olw-read .x{position:absolute;right:22px;top:14px;font-size:18px;color:#605e5c}
+.olw-subj{font-size:21px;font-weight:600;color:#201f1e;display:flex;align-items:center;gap:16px}
+.olw-sum{font-size:13px;font-weight:600;color:#323130;border:1px solid #C8C6C4;border-radius:4px;padding:4px 10px;background:#fff}
+.olw-from{display:flex;gap:12px;align-items:center;margin:10px 0 12px;font-size:13px;color:#605e5c}
+.olw-from .av{width:36px;height:36px;border-radius:50%;background:#E3F1EF;color:#134E4A;display:grid;place-items:center;font-weight:700;font-size:13px}
+.olw-from b{display:block;font-size:14px;color:#201f1e}
+.dig h3{font-size:19px;color:#201f1e;margin:4px 0 8px;font-weight:600}
+.dig p{font-size:14px;color:#201f1e;margin:0 0 8px}
+.dgt{width:100%;border-collapse:collapse;font-size:12px;color:#201f1e;table-layout:fixed}
+.dgt th{background:#F2F2F2;border:1px solid #BFBFBF;padding:6px 6px;text-align:left;font-weight:700;vertical-align:bottom}
+.dgt td{border:1px solid #BFBFBF;padding:6px 6px;vertical-align:top;line-height:1.38;word-wrap:break-word}
+</style>
+
+<section class="screen ux" data-section="Walkthrough" data-steps="2"
+  data-notes="Meanwhile, in parallel, two AI agents review each request. The review agent summarizes, rates, and flags gaps. The strategy agent checks alignment with the leadership team's priorities, and feeds that to the review agent's rating and flags. Then the record is updated.">
+  <div class="cap" data-s="0"><span class="num">STEP 6</span><span class="ttl">In parallel: AI agents review each request</span><span class="who">LLM agents · Review agent + Strategy agent</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win" data-s="0">
+    <div class="bar"><i></i><i></i><i></i><div class="url">🔒&nbsp; Request #2052 · AI advisory review</div></div>
+    <div class="body">
+      <div class="ag-head"><span class="tile" style="background:var(--c-ag)">AG</span><h3>Request #2052 · Nurture Content Refresh</h3><div class="r"><span class="chip">$48,000 · Q2–Q4</span></div></div>
+      <div class="ag-body">
+        <div class="acard" data-s="0">
+          <div class="loader"><div class="bars3"><i></i><i></i><i></i></div>Review agent is analyzing the request…</div>
+          <div class="content">
+            <div class="top"><div class="abadge">a</div><h4>Review agent</h4><span class="adv">Advisory only</span></div>
+            <div class="summ"><b>Summary.</b> Refresh of 18 nurture emails across three customer tracks. <b>Ask:</b> $48,000 extension, phased $12K / $24K / $12K over Q2–Q4. <b>Strengths:</b> reuses approved creative; targets a known drop-off.</div>
+            <div class="metrics">
+              <div class="metric"><span>Advisory rating</span><b>3 / 5</b><div class="meter"><i style="width:60%"></i></div></div>
+              <div class="metric"><span>Confidence</span><b>74%</b><div class="meter"><i style="width:74%"></i></div></div>
+              <div class="metric"><span>Risk level</span><b style="color:var(--warn)">Medium</b><div class="meter"><i style="width:50%;background:linear-gradient(90deg,#E8A33A,#C25E00)"></i></div></div>
+            </div>
+            <div class="gaps"><h5>Gaps &amp; risks flagged</h5>
+              <div class="gap"><i>!</i>KPI selected (Email Click-Through Rate) with no baseline or target.</div>
+              <div class="gap"><i>!</i>Content agency capacity for Q3 is not confirmed.</div>
+              <div class="gap"><i>!</i>No downstream conversion measure is defined.</div></div>
+          </div>
+        </div>
+        <div class="mid"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#14968B" stroke-width="2" stroke-linecap="round" style="animation:spin 6s linear infinite"><path d="M20 12a8 8 0 0 1-13.7 5.7"/><path d="M4 12a8 8 0 0 1 13.7-5.7"/><path d="M17.7 2.5v3.8h-3.8"/><path d="M6.3 21.5v-3.8h3.8"/></svg>agents<br>cycle</div>
+        <div style="position:relative">
+          <div class="acard hot" data-hot="0" data-until="1" style="height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;border-style:dashed;background:#F9FCFB;color:var(--mut);font-size:19px;cursor:pointer">
+            <div class="abadge" style="opacity:.6">b</div>Strategy agent ready — click to view alignment</div>
+          <div class="acard" data-s="1" style="position:absolute;inset:0">
+            <div class="loader"><div class="bars3"><i></i><i></i><i></i></div>Strategy agent is checking alignment…</div>
+            <div class="content">
+              <div class="top"><div class="abadge">b</div><h4>Strategy agent</h4><span class="adv">Advisory only</span></div>
+              <div class="metric" style="margin-top:4px"><span>Strategy alignment with leadership priorities</span><b style="color:var(--v)">Aligned</b><div class="meter"><i style="width:86%"></i></div></div>
+              <div class="summ" style="margin:14px 0 0"><b>What it checks.</b> Whether the request is aligned with the leadership team's strategic priorities. <b>Result:</b> aligned with the Customer Lifecycle Strategy priority.</div>
+              <div class="sflow">
+                <div class="sn"><div class="abadge">b</div>Strategy agent<small>alignment result</small></div>
+                <div class="sa">→</div>
+                <div class="sn"><div class="abadge">a</div>Review agent<small>enriches rating &amp; flags</small></div>
+                <div class="sa">→</div>
+                <div class="sn rec"><span class="tile" style="background:var(--v);width:30px;height:30px;font-size:12px">✓</span>Record updated<small>Request #2052</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-s="1" style="grid-column:1/-1;margin-top:18px;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #E1E9E8;border-radius:12px;padding:14px 20px;font-size:18px;color:#323130"><span class="tile" style="background:var(--c-st)">SR</span><b style="color:var(--vd)">Record updated for request #2052</b> — strategy alignment, rating and flags saved to the consolidated system of record. Finance leads decide.</div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+
+
+<section class="screen ux" data-section="Walkthrough" data-steps="1"
+  data-notes="Every week, the leadership gets one digest of pending requests, with AI ratings and summaries.">
+  <div class="cap" data-s="0"><span class="num">STEP 7</span><span class="ttl">Weekly digest of pending requests</span><span class="who">Email · leadership &amp; approvers</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win" data-s="0">
+    <div class="olw-title"><b>Mail</b><div class="search">⌕&nbsp; Search</div><div class="wc"><span>—</span><span>☐</span><span>✕</span></div></div>
+    <div class="olw-tabs"><span>File</span><span>Home</span><span class="a">View</span><span>Help</span></div>
+    <div class="olw-rib"><span><i></i>View settings</span><span class="sep"></span><span><i></i>Messages ⌄</span><span><i></i>Zoom</span><span><i></i>Sync</span><span class="sep"></span><span><i></i>Layout ⌄</span><span><i></i>Folder pane ⌄</span><span><i></i>Density ⌄</span><span class="sep"></span><span><i></i>Immersive reader</span><span>⋯</span></div>
+    <div class="olw-wrap">
+      <div class="olw-rail"><div class="a">Inbox</div><div>Sent Items</div><div>Deleted Items</div></div>
+      <div class="olw-read">
+        <span class="x">✕</span>
+        <div class="olw-subj">Budget Request Weekly Summary <span class="olw-sum"></span></div>
+        <div class="olw-from"><div class="av">MB</div><div><b>Budget Intake (automated)</b>To: Marketing leadership team · Mon 11/30/2026 8:00 AM</div></div>
+        <div class="dig">
+          <h3>Pending Quarterly Budget Requests - Budget Requests Site</h3>
+          <p>Hi Team,</p>
+          <p>Here is a summary of the 4 currently pending budget requests in the Quarterly Budget Requests request list as of November 30, 2026.</p>
+          <table class="dgt">
+            <colgroup><col style="width:62px"><col style="width:118px"><col style="width:88px"><col style="width:84px"><col style="width:118px"><col style="width:150px"><col style="width:76px"><col style="width:84px"><col style="width:58px"><col></colgroup>
+            <tr><th>Request #</th><th>Title</th><th>Request Date</th><th>Requestor</th><th>Requesting Team</th><th>Sponsor</th><th>Funding Source</th><th>Investment Ask Total</th><th>AI Ratings</th><th>AI Summary</th></tr>
+            <tr><td>2045</td><td>Interactive Product Tours</td><td>2026-10-22</td><td>Taylor Brooks</td><td>Product Marketing</td><td>Jordan Lee | jordan.lee@example.com</td><td>Net-new</td><td>$36,000</td><td>4</td><td>Summary: Self-guided product tours for three product pages, $36,000 in Q3. Strengths: clear engagement objective with a click-through baseline from current pages. Gaps: no owner named for keeping tours current after launch.</td></tr>
+            <tr><td>2048</td><td>Thought Leadership Articles</td><td>2026-11-05</td><td>Morgan Diaz</td><td>Thought Leadership</td><td>Casey Morgan | casey.morgan@example.com</td><td>Net-new</td><td>$28,000</td><td>2</td><td>Summary: A series of long-form articles, phased $0 / $0 / $14,000 / $14,000 across Q1-Q4. Strengths: fits the awareness objective. Gaps: KPI is "N/A", Revenue Impact = Yes with $0 entered, and no distribution plan is described.</td></tr>
+            <tr><td>2052</td><td>Nurture Content Refresh</td><td>2026-11-20</td><td>Alex Rivera</td><td>Customer Programs</td><td>Jordan Lee | jordan.lee@example.com</td><td>Extension</td><td>$48,000</td><td>3</td><td>Summary: Refresh of 18 nurture emails across three tracks, phased $0 / $12,000 / $24,000 / $12,000 across Q1-Q4. Strengths: reuses approved creative and targets a known drop-off. Gaps: Email Click-Through Rate selected with no baseline or target; Q3 agency capacity unconfirmed.</td></tr>
+            <tr><td>2054</td><td>Trial-to-Paid Messaging Test</td><td>2026-11-26</td><td>Riley Chen</td><td>Customer Programs</td><td>Casey Morgan | casey.morgan@example.com</td><td>Net-new</td><td>$22,000</td><td>3</td><td>Summary: Tests three messaging variants in trial onboarding, $22,000 in Q3. Strengths: defined success metric (trial conversion) with a control group. Gaps: test duration and sample size are not stated.</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+
+
+<section class="screen ux" data-section="Walkthrough" data-steps="3"
+  data-notes="Then finance leads review one request at a time, in the Leadership Review Queue, starting with an AI executive brief. Here's our Nurture Content Refresh. The finance lead adds their review notes.">
+  <div class="cap" data-s="0"><span class="num">STEP 8</span><span class="ttl">Finance leads review one request at a time</span><span class="who">Review app · Marketing leadership team</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win" data-s="0">
+    <div class="fb-top"><b>Review workspace</b><span class="ws">leadership-review (sample)</span><span class="sens">🛡 Sample data ⌄</span><div class="search">⌕&nbsp; Search</div><span>⚙ ? 👤</span></div>
+    <div class="fb-act"><span>⧉ Open</span><span>⟳ Refresh</span><span>Manage app</span><span class="g">⇪ Share</span></div>
+    <div class="fb-wrap">
+      <div class="fb-rail"><i></i><i></i><i></i><i></i><i></i><i style="background:#1B5E3B"></i></div>
+      <div class="fb-page">
+        <div class="lq-h"><div><h2 class="serif">Leadership Review Queue</h2><p>Read each investment request in a clear, one-at-a-time review queue</p></div><div class="asof"><small>AS OF</small>December 5, 2026</div></div>
+        <div class="lq-bar">
+          <div class="prog"><small>REVIEW PROGRESS</small><b data-until="1">Request 1 of 2</b><b data-s="1" class="swap">Request 2 of 2</b></div>
+          <span class="sp"></span>
+          <span class="lq-btn hot" data-hot="1">✎ Review notes</span>
+          <span class="lq-btn">Status <span class="bd">1</span> ⌄</span>
+          <span class="lq-btn">Leader: Jordan Lee ⌄</span>
+          <span class="lq-btn" data-until="1" style="color:#A19F9D">← Previous</span><span class="lq-btn swap" data-s="1">← Previous</span>
+          <span class="lq-btn sel" data-until="1">1. #2045 — Interactive Product Tours</span><span class="lq-btn sel swap" data-s="1">2. #2052 — Nurture Content Refresh</span>
+          <span class="lq-btn next hot" data-hot="0">Next request →</span>
+        </div>
+        
+        <div class="lq-card" data-until="1">
+          <div class="lq-chips"><span>REQUEST #2045</span><span class="pend">PENDING</span><span>Q3</span></div>
+          <div class="lq-title serif">Interactive Product Tours</div>
+          <div class="lq-3"><div><small>REQUESTING TEAM</small><div>Product Marketing</div></div><div><small>INITIATIVE OWNER</small><div>Taylor Brooks</div></div><div><small>SPONSOR</small><div>Jordan Lee</div></div></div>
+          <div class="lq-brief"><h5 class="serif">✦ Executive Brief</h5><p><b>Summary —</b> self-guided product tours for three product pages, funded entirely in Q3. <b>Strengths —</b> a clear engagement objective, with a click-through baseline from the current pages. <b>Gaps —</b> no owner is named for keeping the tours current after launch.</p><small>AI-GENERATED SUMMARY</small></div>
+          <div class="lq-sec"><h5 class="serif">Annual Funding</h5><span>Quarterly requested investment</span></div>
+          <div class="lq-fund"><div class="lq-tile dk"><small>ANNUAL INVESTMENT ASK</small><b class="serif">$36,000</b></div><div class="lq-tile"><small>APPROVED AMOUNT</small><b>—</b></div></div>
+          <div class="lq-q"><div class="lq-tile"><small>Q1</small><b class="serif">$0</b></div><div class="lq-tile"><small>Q2</small><b class="serif">$0</b></div><div class="lq-tile"><small>Q3</small><b class="serif">$36,000</b></div><div class="lq-tile"><small>Q4</small><b class="serif">$0</b></div></div>
+          <div class="lq-ctx"><h5 class="serif">Strategic Context</h5><div><small>MARKETING OBJECTIVE</small><div>Product Education</div></div><div><small>STRATEGY ALIGNMENT</small><div>Product-Led Growth Strategy</div></div><div><small>FUNNEL STAGE</small><div>Middle</div></div><div><small>EXPECTED IMPACT KPI</small><div>Tour Completion Rate</div></div></div>
+          <div class="lq-sec" style="margin-bottom:0"><h5 class="serif">Expected Impact</h5></div>
+        </div>
+        
+        <div class="lq-card" data-s="1">
+          <div class="lq-chips"><span>REQUEST #2052</span><span class="pend" data-until="3">PENDING</span><span class="appr swap" data-s="3">APPROVED</span><span>Q2–Q4</span></div>
+          <div class="lq-title serif">Nurture Content Refresh</div>
+          <div class="lq-3"><div><small>REQUESTING TEAM</small><div>Customer Programs</div></div><div><small>INITIATIVE OWNER</small><div>Sam Okafor</div></div><div><small>SPONSOR</small><div>Jordan Lee</div></div></div>
+          <div class="lq-brief"><h5 class="serif">✦ Executive Brief</h5><p><b>Summary —</b> a refresh of 18 nurture emails across three customer tracks, phased over Q2–Q4. <b>Strengths —</b> reuses approved creative and targets a known engagement drop-off. <b>Gaps —</b> Email Click-Through Rate is selected with no baseline or target, and agency capacity for Q3 is not yet confirmed.</p><small>AI-GENERATED SUMMARY</small></div>
+          <div class="lq-sec"><h5 class="serif">Annual Funding</h5><span>Quarterly requested investment</span></div>
+          <div class="lq-fund"><div class="lq-tile dk"><small>ANNUAL INVESTMENT ASK</small><b class="serif">$48,000</b></div><div class="lq-tile"><small>APPROVED AMOUNT</small><b data-until="3">—</b><b class="serif swap" data-s="3">$48,000</b></div></div>
+          <div class="lq-q"><div class="lq-tile"><small>Q1</small><b class="serif">$0</b></div><div class="lq-tile"><small>Q2</small><b class="serif">$12,000</b></div><div class="lq-tile"><small>Q3</small><b class="serif">$24,000</b></div><div class="lq-tile"><small>Q4</small><b class="serif">$12,000</b></div></div>
+          <div class="lq-ctx"><h5 class="serif">Strategic Context</h5><div><small>MARKETING OBJECTIVE</small><div>Customer Engagement</div></div><div><small>STRATEGY ALIGNMENT</small><div>Customer Lifecycle Strategy</div></div><div><small>FUNNEL STAGE</small><div>Middle</div></div><div><small>EXPECTED IMPACT KPI</small><div>Email Click-Through Rate</div></div></div>
+          <div class="lq-sec" style="margin-bottom:0"><h5 class="serif">Expected Impact</h5></div>
+        </div>
+        
+        <div class="lq-drawer dec" data-s="2">
+          <h4 class="serif">Review notes · #2052</h4>
+          <div class="lb">Notes</div>
+          <div class="ta"><span class="type" data-s="2" data-delay="300" data-speed="14">Approve. Add a CTR baseline and target, and confirm agency capacity before Q3.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+
+
+<style>
+.dv-bar{height:52px;background:#fff;border-bottom:1px solid #EDEBE9;display:flex;align-items:center;gap:14px;padding:0 22px;font-size:15px;color:#323130}
+.dv-bar .ap{width:28px;height:28px;border-radius:6px;background:#0F766E;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.dv-bar b{font-size:16px;color:#201f1e}
+.dv-bar .crumb{color:#605e5c}
+.dv-bar .ed{margin-left:6px;font-size:13px;font-weight:600;color:#3B6EA8;background:#EFF6FC;border:1px solid #C7E0F4;border-radius:999px;padding:3px 12px}
+.dv-bar .r{margin-left:auto;display:flex;gap:10px}
+.dv-bar .r span{height:32px;display:inline-flex;align-items:center;padding:0 16px;border-radius:4px;border:1px solid #C8C6C4;font-size:14px;font-weight:600;background:#fff}
+.dv-bar .r span.pri{background:#3B6EA8;border-color:#3B6EA8;color:#fff}
+.dv-body{position:absolute;top:52px;left:0;right:0;bottom:0;background:#fff;overflow:hidden;font-family:Arial,sans-serif}
+.dv-form{max-width:980px;margin:0 auto;padding:34px 40px 0}
+.dvf{padding:12px 16px;border-radius:6px;margin-bottom:6px;transition:background .3s}
+.dvf.edit{background:#F3F2F1}
+.dvf[data-on].on{background:#F3F2F1}
+.dvf .lab{display:flex;align-items:center;gap:12px;font-size:20px;color:#201f1e}
+.dvf .lab b{font-weight:700}
+.dvf .rq{color:#C4314B;font-weight:700;margin-left:-6px}
+.dvf .ic{width:24px;height:24px;border-radius:50%;border:2px solid #605e5c;display:grid;place-items:center;font-size:13px;font-weight:700;color:#605e5c;flex:none}
+.dvf .ic.ck{border-color:#107C10;color:#107C10}
+.dvf .val{font-size:20px;color:#201f1e;margin:8px 0 0 36px;min-height:28px}
+.dvf .val .ph{color:#A19F9D}
+.dv-hr{height:1px;background:#E1DFDD;margin:14px 0}
+.dv-h{font-size:26px;font-weight:700;color:#201f1e;margin:6px 16px 10px}
+.dpill{display:inline-flex;align-items:center;height:32px;padding:0 18px;border-radius:999px;font-size:17px;font-weight:600}
+.dpill.pend{background:#F3F2F1;color:#605e5c;border:1px solid #D2D0CE}
+.dpill.ok{background:#DFF6DD;color:#0E700E;border:1px solid #9FD89F}
+.dv-fade{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(180deg,rgba(255,255,255,0),#fff 85%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:14px;font-size:14px;color:#8a8886}
+.dv-key{position:absolute;right:28px;top:24px;width:230px;font-size:13px;color:#605e5c;background:#FAF9F8;border:1px solid #EDEBE9;border-radius:8px;padding:12px 14px;line-height:1.6}
+.dv-key b{color:#323130}
+</style>
+<section class="screen ux" data-section="Walkthrough" data-steps="3"
+  data-notes="Then they record the decision. They enter the approved amount, and confirm the quarterly split. Then they set the approval status. Approved.">
+  <div class="cap" data-s="0"><span class="num">STEP 9</span><span class="ttl">The finance lead records the decision</span><span class="who">Decision view · Quarterly Budget Requests</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win" data-s="0">
+    <div class="dv-bar"><span class="ap">MB</span><span class="crumb">Quarterly Budget Requests ›</span><b>Request #2052 · Nurture Content Refresh</b><span class="ed">✎ Edit</span><div class="r"><span>Cancel</span><span class="pri">Save</span></div></div>
+    <div class="dv-body">
+      <div class="dv-key"><b>Approval Status pills</b><br><span class="dpill ok" style="height:22px;font-size:12px;padding:0 10px">Approved</span> green &nbsp; <span class="dpill" style="height:22px;font-size:12px;padding:0 10px;background:#FDE7E9;color:#A4262C;border:1px solid #F1BBBC">Rejected</span> red</div>
+      <div class="dv-form">
+        <div class="dvf edit hot" data-hot="0"><div class="lab"><span class="ic">1</span><b>Investment Ask Approved</b></div><div class="val"><span class="ph" data-until="1">Enter value here</span><span class="type" data-s="1" data-delay="150" data-speed="70">$48,000</span></div></div>
+        <div class="dvf"><div class="lab"><span class="ic">1</span><b>Q1</b><span class="rq">*</span></div><div class="val">$0</div></div>
+        <div class="dvf"><div class="lab"><span class="ic">1</span><b>Q2</b><span class="rq">*</span></div><div class="val">$12,000</div></div>
+        <div class="dvf"><div class="lab"><span class="ic">1</span><b>Q3</b><span class="rq">*</span></div><div class="val">$24,000</div></div>
+        <div class="dvf"><div class="lab"><span class="ic">1</span><b>Q4</b><span class="rq">*</span></div><div class="val">$12,000</div></div>
+        <div class="dv-hr"></div>
+        <div class="dv-h">🏁 Final step — set the Approval Status</div>
+        <div class="dvf hot" data-hot="1" data-on="1"><div class="lab"><span class="ic ck">✓</span><b>Approval Status</b><span class="rq">*</span></div><div class="val"><span class="dpill pend" data-until="2">Pending</span><span class="dpill ok swap" data-s="2">Approved</span></div></div>
+        <div class="dv-hr"></div>
+        <div class="dv-h">Request at a glance</div>
+        <div class="dvf"><div class="lab"><span class="ic">≡</span><b>Request Title</b></div><div class="val">Nurture Content Refresh</div></div>
+        <div class="dvf"><div class="lab"><span class="ic">≡</span><b>Requesting Team</b></div><div class="val">Customer Programs</div></div>
+      </div>
+      <div class="dv-fade">↓ Scroll for more</div>
+    </div>
+  </div>
+  
+</section>
+
+
+<style>
+.apm{max-width:860px;font-family:Arial,sans-serif;color:#201f1e}
+.apm h3{font-size:26px;font-weight:700;color:#107C10;margin:6px 0 12px;line-height:1.2}
+.apm p{font-size:15px;margin:0 0 9px}
+.apm table{border-collapse:collapse;width:100%;font-size:13.5px;margin:10px 0 14px}
+.apm td{border:1px solid #BFBFBF;padding:4px 10px;line-height:1.35;background:#fff}
+.apm td:first-child{font-weight:700;width:34%;background:#EEF7EE}
+.apm a{color:#0563C1;text-decoration:underline}
+.apm a.g{color:#107C10;font-weight:700}
+.apm .ft{font-size:12.5px;color:#605e5c;margin-top:14px;border-top:1px solid #EDEBE9;padding-top:8px}
+</style>
+<section class="screen ux" data-section="Walkthrough" data-steps="1"
+  data-notes="The requester gets an approval email with the approval reference number, and the next steps for the request.">
+  <div class="cap" data-s="0"><span class="num">STEP 10</span><span class="ttl">Approval email — with the next step</span><span class="who">Email · via workflow automation</span><span class="sp"></span><span class="sample">Sample data · fictional</span></div>
+  
+  <div class="win" data-s="0">
+    <div class="olw-title"><b>Mail</b><div class="search">⌕&nbsp; Search</div><div class="wc"><span>—</span><span>☐</span><span>✕</span></div></div>
+    <div class="olw-tabs"><span>File</span><span class="a">Home</span><span>View</span><span>Help</span></div>
+    <div class="olw-rib"><span><i></i>New mail ⌄</span><span class="sep"></span><span><i></i>Delete</span><span><i></i>Archive</span><span><i></i>Report ⌄</span><span class="sep"></span><span><i></i>Move to ⌄</span><span><i></i>Reply</span><span><i></i>Reply all</span><span><i></i>Forward</span><span class="sep"></span><span><i></i>Read / Unread</span><span>⋯</span></div>
+    <div class="olw-wrap">
+      <div class="olw-rail"><div class="a">Inbox</div><div>Drafts</div><div>Sent Items</div><div>Deleted Items</div><div>Archive</div></div>
+      <div class="olw-list"><div class="hdr">Inbox <span class="a">Focused</span><span>Other</span></div>
+        <div class="mail new"><span class="tm">2:15 PM</span><b>Budget Intake (automated)</b><div class="s">Update on Your Budget Request</div>Your Quarterly Budget Request Has Been Approved…</div>
+        <div class="mail"><span class="tm">Tue</span><b>Lifecycle Marketing</b><div class="s">Nurture track kickoff</div>Agenda and owners…</div>
+        <div class="mail"><span class="tm">11/20</span><b>Budget Intake (automated)</b><div class="s">New Budget Request Submitted - Budget Requests Site</div>New Quarterly Budget Request Submitted…</div>
+        <div class="mail"><span class="tm">11/19</span><b>Marketing Analytics</b><div class="s">Weekly performance readout</div>Highlights and trends…</div>
+      </div>
+      <div class="olw-read">
+        <span class="x">✕</span>
+        <div class="olw-subj">Update on Your Budget Request</div>
+        <div class="olw-from"><div class="av">MB</div><div><b>Budget Intake (automated)</b>To: Alex Rivera · Wed 12/2/2026 2:15 PM</div></div>
+        <div class="apm">
+          <h3>Your Quarterly Budget Request Has Been Approved</h3>
+          <p>Hi Alex,</p>
+          <p>Your request has been reviewed and marked as <b>Approved</b>.</p>
+          <table>
+            <tr><td>Request #</td><td>2052</td></tr>
+            <tr><td>Title</td><td>Nurture Content Refresh</td></tr>
+            <tr><td>Quarter</td><td>Q2</td></tr>
+            <tr><td>Cost center</td><td><a>CC-SAMPLE-2052</a></td></tr>
+            <tr><td>Approved Reference Number</td><td>BUD-Q2-CUSTPROG-2052</td></tr>
+            <tr><td>Approved Amount</td><td>$48,000</td></tr>
+            <tr><td>Approval Status</td><td>Approved</td></tr>
+            <tr><td>Q1</td><td>$0</td></tr>
+            <tr><td>Q2</td><td>$12,000</td></tr>
+            <tr><td>Q3</td><td>$24,000</td></tr>
+            <tr><td>Q4</td><td>$12,000</td></tr>
+            <tr><td>Approver</td><td>Jordan</td></tr>
+            <tr><td>Reviewer Comments</td><td>Approved. Please add a baseline and target for email CTR before Q3.</td></tr>
+          </table>
+          <p><b>Next steps:</b></p>
+          <p>1. Submit a funds-release request here: <a class="g hot" data-hot="0">Funds Release Request - Form app</a></p>
+          <div class="ft">This is an automated notification from the budget request system.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+</section>
+
+
+<section class="screen pk" data-section="Value"
+  data-notes="Project results, in the program's own numbers. The old process had four manual hand-offs and took about seven days from request to decision. The new governed path launched in three weeks, built low-code.">
+  <div class="pk-card">
+    <div class="pk-eye" data-s="0">Project results</div>
+    <h2 class="pk-h" data-s="0">One governed path, launched in 3 weeks.</h2>
+    <div class="pk-vg">
+      <div class="pk-v" data-s="0" style="transition-delay:.15s"><div class="n"><span class="count" data-to="4" data-dur="900">0</span><small>hand-offs</small></div><h3>Manual hand-offs, before</h3><p>Email the ask, log it, chase detail, follow up on status.</p><div class="f">Old process</div></div>
+      <div class="pk-v t" data-s="0" style="transition-delay:.3s"><div class="n">~<span>7</span><small>days</small></div><h3>Request to decision, before</h3><p>Average time, with reviewers gathering detail instead of deciding.</p><div class="f">Baseline</div></div>
+      <div class="pk-v" data-s="0" style="transition-delay:.45s"><div class="n"><span class="count" data-to="1" data-dur="900">0</span><small>path</small></div><h3>One governed path</h3><p>From ask to decision, with one consolidated system of record.</p><div class="f">New process</div></div>
+      <div class="pk-v" data-s="0" style="transition-delay:.6s"><div class="n"><span class="count" data-to="3" data-dur="900">0</span><small>weeks</small></div><h3>Launched in 3 weeks</h3><p>Low-code, built with the engineering team.</p><div class="f">Time to launch</div></div>
+    </div>
+  </div>
+</section>
+
+
+<section class="screen pk" data-section="Value"
+  data-notes="Reviewers spend their time making informed decisions. Every decision is auditable, with a unique approval ID. And partners get automatic updates.">
+  <div class="pk-card">
+    <div class="pk-eye" data-s="0">What changes</div>
+    <h2 class="pk-h" data-s="0">What changes for the business</h2>
+    <div class="pk-bg">
+      <div class="pk-b" data-s="0" style="transition-delay:.1s"><div class="i"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></div><div><h3>Efficiency</h3><p>Reviewers spend their time deciding instead of gathering detail.</p></div></div>
+      <div class="pk-b" data-s="0" style="transition-delay:.25s"><div class="i"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/><path d="M15 8h4v4"/></svg></div><div><h3>Investment optimization</h3><p>Every request is checked against priorities, KPIs and expected ROI before funds are committed.</p></div></div>
+      <div class="pk-b" data-s="0" style="transition-delay:.4s"><div class="i"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div><div><h3>Security &amp; compliance</h3><p>A secured, auditable system replaces scattered emails — with a unique approval ID for every request.</p></div></div>
+      <div class="pk-b" data-s="0" style="transition-delay:.55s"><div class="i"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></div><div><h3>Partner satisfaction</h3><p>Automatic status updates remove the need for email follow-ups.</p></div></div>
+    </div>
+    <div class="pk-tech" data-s="0" style="transition-delay:.7s"><span class="l">Built with</span><span class="t">Intake site</span><span class="t">Low-code form app</span><span class="t">Workflow automation</span><span class="t">LLM review agents</span><span class="t">BI report</span><span class="t">Review app</span></div>
+  </div>
+</section>
+
+
+<section class="screen pkd" data-section="Close" data-dark="1"
+  data-notes="That's our AI Budget Intake. AI advises, humans decide, and automation executes the process, with one consolidated system of record. Thank you.">
+  <div class="frame"></div>
+  <div class="pad" style="padding:220px 150px 0">
+    <div class="pk-eye" data-s="0">AI Budget Intake</div>
+    <h2 class="big" data-s="0" style="font-size:110px">AI advises.<br>Humans decide.</h2>
+    <p class="sub" data-s="0" style="transition-delay:.2s">Automation executes the process — with one consolidated system of record.</p>
+    <div data-s="0" style="display:flex;gap:16px;margin-top:40px;flex-wrap:wrap;transition-delay:.35s"><span class="pk-pill">4 manual hand-offs → 1 governed path</span><span class="pk-pill">~7 days to decision, before</span><span class="pk-pill">Launched in 3 weeks</span></div>
+  </div>
+  <div class="who" data-s="0" style="left:auto;right:150px;text-align:right;transition-delay:.45s"><b>Thank you · Questions?</b></div>
+</section>
+
+
+<div id="hint">Click the pulsing highlight — or press →</div>
+<div id="notes"><small>Speaker notes · press N to hide</small><span id="notesText"></span></div>
+<div id="chrome">
+  <div id="prog"></div>
+  <span id="count">1 / 18</span>
+  <button class="nbtn" id="prev" title="Back (←)">‹</button>
+  <button class="nbtn" id="next" title="Next (→)">›</button>
+</div>
+</div>
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var screens=[].slice.call(document.querySelectorAll('.screen'));
+  var N=screens.length, cur=0, step=0, timers=[];
+  var chrome=document.getElementById('chrome'), notes=document.getElementById('notes'), notesText=document.getElementById('notesText'), hint=document.getElementById('hint');
+
+  // stash type text
+  document.querySelectorAll('.type').forEach(function(e){e.dataset.text=e.textContent;e.textContent='';});
+
+  function fit(){var s=Math.min(window.innerWidth/1920,window.innerHeight/1080);stage.style.transform='translate(-50%,-50%) scale('+s+')';}
+  window.addEventListener('resize',fit);fit();
+
+  // progress bar by section
+  var prog=document.getElementById('prog'), secs=[];
+  screens.forEach(function(s,i){var n=s.dataset.section||'';if(!secs.length||secs[secs.length-1].name!==n)secs.push({name:n,idx:[]});secs[secs.length-1].idx.push(i);});
+  var bars=[];
+  secs.forEach(function(sec){var d=document.createElement('div');d.className='psec';d.style.flex=String(sec.idx.length);
+    d.innerHTML='<div class="lbl">'+sec.name+'</div><div class="bars"></div>';
+    sec.idx.forEach(function(i){var b=document.createElement('div');b.className='pb';d.querySelector('.bars').appendChild(b);bars[i]=b;});
+    d.addEventListener('click',function(){go(sec.idx[0],0);});sec.el=d;prog.appendChild(d);});
+
+  function steps(i){return parseInt(screens[i].dataset.steps||'1',10);}
+  function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+
+  function typeIn(e){var t=e.dataset.text||'',d=parseInt(e.dataset.delay||'0',10),sp=parseInt(e.dataset.speed||'28',10),i=0;
+    e.textContent='';
+    timers.push(setTimeout(function tick(){e.classList.add('caret');i+=1;e.textContent=t.slice(0,i);
+      if(i<t.length)timers.push(setTimeout(tick,sp));else timers.push(setTimeout(function(){e.classList.remove('caret');},250));},d+250));}
+  function countUp(e){var to=parseFloat(e.dataset.to),from=parseFloat(e.dataset.from||'0'),dec=parseInt(e.dataset.dec||'0',10),dur=parseInt(e.dataset.dur||'1300',10),t0=null;
+    var delay=400;e.textContent=from.toFixed(dec);
+    timers.push(setTimeout(function(){function f(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/dur);p=1-Math.pow(1-p,3);e.textContent=(from+(to-from)*p).toFixed(dec);if(p<1)requestAnimationFrame(f);}requestAnimationFrame(f);},delay));}
+  function activate(el){
+    var list=[];if(el.matches('.type,.count'))list.push(el);list=list.concat([].slice.call(el.querySelectorAll('.type,.count')));
+    list.forEach(function(x){
+      // only animate if no closer un-activated [data-s] ancestor
+      var anc=x.closest('[data-s]');if(anc&&!anc.classList.contains('on'))return;
+      if(x.classList.contains('type'))typeIn(x);else countUp(x);});
+  }
+  function resetScreen(sc){
+    sc.querySelectorAll('[data-s]').forEach(function(e){e.classList.remove('on');});
+    sc.querySelectorAll('.type').forEach(function(e){e.textContent='';e.classList.remove('caret');});
+    sc.querySelectorAll('.count').forEach(function(e){e.textContent=parseFloat(e.dataset.from||'0').toFixed(parseInt(e.dataset.dec||'0',10));});
+  }
+  function render(entering){
+    var sc=screens[cur];
+    screens.forEach(function(s,i){s.classList.toggle('active',i===cur);s.classList.toggle('past',i<cur);});
+    var newly=[];
+    sc.querySelectorAll('[data-s]').forEach(function(e){var on=step>=parseInt(e.dataset.s,10);
+      if(on&&!e.classList.contains('on')){e.classList.add('on');newly.push(e);}
+      else if(!on&&e.classList.contains('on')){e.classList.remove('on');e.querySelectorAll('.type').forEach(function(t){t.textContent='';});}});
+    newly.forEach(activate);
+    sc.querySelectorAll('[data-until]').forEach(function(e){e.classList.toggle('gone',step>=parseInt(e.dataset.until,10));});
+    sc.dataset.step=step;
+    sc.querySelectorAll('[data-scrollbox]').forEach(function(box){var y=0,inner=box.firstElementChild;box.querySelectorAll('[data-scrollto]').forEach(function(t){if(step>=parseInt(t.dataset.scrollto,10))y=Math.max(0,t.offsetTop-parseInt(box.dataset.scrollbox||'0',10));});var max=Math.max(0,inner.scrollHeight-box.clientHeight);inner.style.transform='translateY('+(-Math.min(y,max))+'px)';});
+    sc.querySelectorAll('[data-on]').forEach(function(e){e.classList.toggle('on',step>=parseInt(e.dataset.on,10));});
+    var anyHot=false;
+    sc.querySelectorAll('[data-hot]').forEach(function(e){var h=step===parseInt(e.dataset.hot,10);e.classList.toggle('hot',h);if(h)anyHot=true;});
+    hint.classList.toggle('show',anyHot&&sc.classList.contains('ux'));
+    chrome.classList.toggle('dark',!!sc.dataset.dark);
+    bars.forEach(function(b,i){b.className='pb'+(i<cur?' done':i===cur?' now':'');});
+    secs.forEach(function(s){s.el.classList.toggle('cur',s.idx.indexOf(cur)>=0);});
+    document.getElementById('count').textContent=(cur+1)+' / '+N;
+    notesText.textContent=sc.dataset.notes||'';
+    try{history.replaceState(null,'','#'+(cur+1)+(step?'.'+step:''));}catch(e){}
+  }
+  function go(i,s){if(i<0||i>=N)return;if(i!==cur){clearTimers();var old=screens[cur];setTimeout(function(){if(old!==screens[cur])resetScreen(old);},650);}
+    var target=Math.max(0,Math.min(s||0,steps(i)-1));
+    if(i!==cur){cur=i;step=0;render();
+      // replay steps up to target instantly-ish
+      for(var k=1;k<=target;k++){step=k;render();}
+    }else{step=target;render();}
+  }
+  function next(){if(step<steps(cur)-1){step++;render();}else if(cur<N-1)go(cur+1,0);}
+  function prev(){if(step>0){step--;render();}else if(cur>0)go(cur-1,0);}
+  window.demo={next:next,prev:prev,go:go};
+
+  document.getElementById('next').onclick=function(e){e.stopPropagation();next();};
+  document.getElementById('prev').onclick=function(e){e.stopPropagation();prev();};
+  stage.addEventListener('click',function(e){var h=e.target.closest('.hot');if(h&&screens[cur].contains(h)){e.preventDefault();next();}});
+  document.addEventListener('keydown',function(e){
+    var k=e.key;
+    if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();next();}
+    else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();prev();}
+    else if(k==='Home'){go(0,0);}else if(k==='End'){go(N-1,0);}
+    else if(k==='n'||k==='N'){notes.classList.toggle('show');}
+    else if(k==='f'||k==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen();}
+  });
+  function fromHash(){var m=(location.hash||'').match(/^#(\d+)(?:\.(\d+))?/);if(m){var i=parseInt(m[1],10)-1,s=parseInt(m[2]||'0',10);if(i>=0&&i<N){go(i,s);return true;}}return false;}
+  // initial
+  if(!fromHash()){render();}
+  window.addEventListener('hashchange',function(){var m=(location.hash||'').match(/^#(\d+)(?:\.(\d+))?/);if(m&&((parseInt(m[1],10)-1)!==cur||parseInt(m[2]||'0',10)!==step))fromHash();});
+})();
+</script>
+</body>
+</html>
