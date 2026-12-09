@@ -12,7 +12,7 @@ One governed path for incremental strategic budget requests, from ask to decisio
 
 | | |
 |---|---|
-| **Type** | Program / TPM case study: process redesign plus an AI-assisted workflow |
+| **Type** |  Process redesign plus an AI-assisted workflow |
 | **My role** | Program lead, from problem framing through launch |
 | **Approach** | Low-code, built with the engineering team |
 | **Principles** | AI advises · Humans decide · Automation executes |
@@ -21,11 +21,6 @@ One governed path for incremental strategic budget requests, from ask to decisio
 ## My role
 
 I led the program from problem framing through launch, working with the engineering team on a low-code build.
-
-- [TBD: scope of ownership, e.g. what I owned end to end vs. partnered on]
-- [TBD: team size and composition]
-- [TBD: how I drove delivery, e.g. planning, cadence, stakeholder management]
-- [TBD: what I personally decided or unblocked]
 
 ## Problem and old process
 
