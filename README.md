@@ -107,11 +107,6 @@ As shown in the demo, two agents review every request in parallel, and **both ar
 
 Results are written back to the request record and surface in the weekly digest and in the review app's executive brief. The agents never approve or reject.
 
-- [TBD: model and platform choices and why]
-- [TBD: prompt / rubric design and how the rating scale was defined]
-- [TBD: how agent output quality was evaluated and tuned]
-- [TBD: safeguards for errors or unreliable output]
-
 ## Governance
 
 - **Human in the loop.** Agent output is labeled *advisory only*; finance leads make every decision.
@@ -124,25 +119,13 @@ Results are written back to the request record and surface in the weekly digest 
 
 Roles visible in the demo: **requesters** who submit and track requests, **sponsors** named on each request, **finance leads** who review and decide, and the **engineering team** that built the solution with me.
 
-- [TBD: stakeholder list: names or functions, and what each needed from the program]
-- [TBD: how stakeholders were engaged and aligned]
-- [TBD: who sponsored or approved the program]
-
 ## Decisions and trade-offs
 
 Design decisions visible in the demo: AI is advisory and people decide; one front door and one system of record; a standard four-section form; routine steps are automated; the build is low-code.
 
-- [TBD: key decisions, and the alternatives considered]
-- [TBD: trade-offs, e.g. speed to launch vs. scope, build vs. buy]
-- [TBD: what was deliberately left out of the first release]
-
 ## Risks
 
 Risk controls visible in the demo: advisory-only AI, row-level security, required form fields, and an auditable Approval ID for each decision.
-
-- [TBD: delivery risks and how they were managed]
-- [TBD: adoption and change-management risks]
-- [TBD: AI / data-quality risks and mitigations]
 
 ## Results
 
@@ -166,8 +149,6 @@ Design principles this project reflects:
 - **Automate the routine, not the judgment.** Request numbers, confirmations, digests and approval notices are automated; approval is not.
 - **Keep requesters informed automatically.** Confirmation emails, a status report and approval notices remove status-chasing emails.
 - **Low-code gets to launch quickly.** Building on a low-code stack with the engineering team kept time to launch to 3 weeks.
-
-- [TBD: personal reflections: what I would do differently]
 
 ## Demo, contents and license
 
